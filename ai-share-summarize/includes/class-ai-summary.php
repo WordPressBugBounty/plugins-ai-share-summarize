@@ -85,9 +85,9 @@ class AyudaWP_AISS_AI_Summary {
 	/**
 	 * Register the three summary meta keys for REST exposure
 	 *
-	 * Only registers on the post types selected in auto_insert_content_types
-	 * so the block editor sidebar gets the meta in its data store for those
-	 * types only.
+	 * Only registers on the post types where the summary applies
+	 * (ayudawp_aiss_get_summary_post_types()), so the block editor sidebar
+	 * gets the meta in its data store for those types only.
 	 */
 	public function register_meta() {
 		$post_types = ayudawp_aiss_get_summary_post_types();
@@ -656,8 +656,13 @@ class AyudaWP_AISS_AI_Summary {
 			 * summary shows without waiting for the cache to expire on its own.
 			 *
 			 * @since 2.2.2
+			 * @since 2.9.0 Also fires when the summary is written ('manual') or
+			 *              deleted ('') through the abilities, which save no
+			 *              post (AyudaWP_AISS_Abilities::touch_post()).
 			 * @param int    $post_id  Post the summary was generated for.
-			 * @param string $provider Provider that produced it ('wp_ai_client' or 'extractive').
+			 * @param string $provider Provider that produced it ('wp_ai_client', 'extractive'
+			 *                         or, from the abilities, 'manual' when written
+			 *                         by hand and '' when deleted).
 			 */
 			do_action( 'ayudawp_aiss_summary_generated', $post_id, $provider );
 
@@ -1097,6 +1102,38 @@ class AyudaWP_AISS_AI_Summary {
 	}
 
 	/**
+	 * The items a stored summary is shown as (v2.9.0)
+	 *
+	 * One item per line in bullet-list mode, one per sentence otherwise, and
+	 * the whole text as a single item when neither split finds anything. Pulled
+	 * out of get_summary_html() so the abilities hand an agent exactly the
+	 * items a reader sees, instead of a second copy of the rule.
+	 *
+	 * @since 2.9.0
+	 * @param string    $summary      Stored summary text.
+	 * @param bool|null $bullets_mode Whether the site shows the summary as a
+	 *                                list. Null reads it from the options.
+	 * @return array<int,string> Items, never empty for a non-empty summary.
+	 */
+	public static function get_summary_items( $summary, $bullets_mode = null ) {
+		$summary = (string) $summary;
+		if ( '' === $summary ) {
+			return array();
+		}
+
+		if ( null === $bullets_mode ) {
+			$options      = ayudawp_aiss_get_summary_options();
+			$bullets_mode = ! empty( $options['ai_summary_bullets'] );
+		}
+
+		$items = $bullets_mode
+			? self::split_summary_lines( $summary )
+			: ayudawp_aiss_split_sentences( $summary );
+
+		return empty( $items ) ? array( $summary ) : array_values( $items );
+	}
+
+	/**
 	 * Split a stored summary into bullet-list items (v2.4.0)
 	 *
 	 * Bullet-mode summaries are stored one point per line, so newlines are
@@ -1257,12 +1294,7 @@ class AyudaWP_AISS_AI_Summary {
 		// the split prefers the stored newlines, falling back to sentence
 		// segmentation for summaries generated in paragraph mode.
 		$bullets_mode = ! empty( $options['ai_summary_bullets'] );
-		$items        = $bullets_mode
-			? self::split_summary_lines( $summary )
-			: ayudawp_aiss_split_sentences( $summary );
-		if ( empty( $items ) ) {
-			$items = array( $summary );
-		}
+		$items        = self::get_summary_items( $summary, $bullets_mode );
 
 		/*
 		 * data-nosnippet sits on a <div> that wraps everything inside the box,
@@ -1437,7 +1469,11 @@ class AyudaWP_AISS_AI_Summary {
 	 * neither close the element nor open anything, and the square brackets as
 	 * well, so no shortcode parser finds a tag in it. Anything beyond ASCII
 	 * goes as an escape too, so a filter that reserializes the page with the
-	 * wrong charset cannot change it either. wp_strip_all_tags()
+	 * wrong charset cannot change it either. So does the W of "Wordpress"
+	 * (v2.9.0): next to the buttons the box goes through the_content before
+	 * capital_P_dangit() (priority 11, wp-includes/default-filters.php:171),
+	 * which would turn " Wordpress" into " WordPress" inside the code, in a
+	 * class name or a URL. wp_strip_all_tags()
 	 * drops the element whole. The front-end script parses it into the space
 	 * when the box opens, where an unclosed opening only reaches the space.
 	 *
@@ -1451,9 +1487,33 @@ class AyudaWP_AISS_AI_Summary {
 			return '';
 		}
 
-		$json = str_replace( array( '[', ']' ), array( '\u005B', '\u005D' ), $json );
+		$json = str_replace( array( '[', ']', 'Wordpress' ), array( '\u005B', '\u005D', '\u0057ordpress' ), $json );
 
 		return '<script type="application/json" class="ayudawp-aiss-custom-code">' . $json . '</script>';
+	}
+
+	/**
+	 * Whether the stored custom content reaches the page as it was saved (v2.9.0)
+	 *
+	 * custom_code_json() goes through wp_json_encode(), which turns bytes that
+	 * are not valid UTF-8 into "?" and, when even that fails, leaves the space
+	 * empty. Neither says anything on the front end, and the settings screen
+	 * shows such content as an empty field (esc_textarea() returns '' for it),
+	 * so saving the screen would erase it. The settings screen asks this to
+	 * warn the administrator instead.
+	 *
+	 * @since 2.9.0
+	 * @param string $code Stored custom content.
+	 * @return bool False when the content would reach the page altered or not at all.
+	 */
+	public static function custom_code_is_intact( $code ) {
+		if ( ! is_string( $code ) || '' === $code ) {
+			return true;
+		}
+
+		$json = wp_json_encode( $code, JSON_HEX_TAG | JSON_HEX_AMP );
+
+		return is_string( $json ) && json_decode( $json ) === $code;
 	}
 
 	/**

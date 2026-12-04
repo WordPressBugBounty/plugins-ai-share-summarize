@@ -44,6 +44,18 @@ class AyudaWP_AISS_Frontend {
 	private $hooked = array();
 
 	/**
+	 * Posts whose summary after the content went in with the buttons (v2.9.0)
+	 *
+	 * Set by ayudawp_add_share_buttons() when it places the summary between
+	 * the content and the buttons that follow it, so
+	 * ayudawp_append_after_content_summary() does not add it a second time.
+	 *
+	 * @since 2.9.0
+	 * @var array Post ID => true.
+	 */
+	private $after_summary_done = array();
+
+	/**
 	 * Constructor
 	 */
 	public function __construct() {
@@ -51,6 +63,15 @@ class AyudaWP_AISS_Frontend {
 		add_action( 'wp_enqueue_scripts', array( $this, 'ayudawp_enqueue_scripts' ) );
 		add_action( 'wp_head', array( $this, 'ayudawp_print_summary_critical_css' ) );
 		add_filter( 'the_content', array( $this, 'ayudawp_add_share_buttons' ) );
+
+		/*
+		 * The summary after the content (v2.9.0), on posts where the buttons
+		 * do not follow the content. Same priority as the buttons and hooked
+		 * after them, so it runs right behind them: at the end of the content
+		 * a block is not hoisted by the filters that reserialize it, which is
+		 * what sends the summary before the content to a later priority.
+		 */
+		add_filter( 'the_content', array( $this, 'ayudawp_append_after_content_summary' ) );
 
 		/*
 		 * The "before content" summary is injected by a separate filter at a
@@ -225,10 +246,12 @@ class AyudaWP_AISS_Frontend {
 		$buttons_html = AyudaWP_AISS_Buttons::ayudawp_generate_buttons_html();
 
 		// Glue the summary to the buttons only for the buttons-relative
-		// positions. 'before_content' is rendered standalone at a later
-		// priority and must not be added here.
+		// positions, plus 'after_content', which goes between the content and
+		// the buttons that follow it (v2.9.0). 'before_content' is rendered
+		// standalone at a later priority and must not be added here.
 		$glue_summary = ( $summary_enabled || $frontend_button )
-			&& in_array( $summary_pos, array( 'before_buttons', 'after_buttons' ), true )
+			&& in_array( $summary_pos, array( 'before_buttons', 'after_buttons', 'after_content' ), true )
+			&& ! ( 'after_content' === $summary_pos && isset( $this->after_summary_done[ $post_id ] ) )
 			&& class_exists( 'AyudaWP_AISS_AI_Summary' )
 			&& ayudawp_aiss_should_apply_summary( $post_id );
 
@@ -248,6 +271,12 @@ class AyudaWP_AISS_Frontend {
 			: '';
 
 		$processed[] = $post_id;
+
+		// The summary after the content always lands in the "after" part, with
+		// or without buttons there, so it is in place when that part is.
+		if ( 'after_content' === $summary_pos && '' !== $summary_html && $this->ayudawp_anchor_in_content( 'after' ) ) {
+			$this->after_summary_done[ $post_id ] = true;
+		}
 
 		return $this->ayudawp_compose_output( $content, $buttons_html, $summary_html, $insert_position, $summary_pos, $second_buttons_html );
 	}
@@ -451,6 +480,66 @@ class AyudaWP_AISS_Frontend {
 	}
 
 	/**
+	 * Append the summary placed after the content (v2.9.0)
+	 *
+	 * Where buttons follow the content, ayudawp_add_share_buttons() has already
+	 * put the summary between the two and left a note. This covers the rest:
+	 * buttons before the content only, buttons not shown on this post, or only
+	 * the floating bar. Unlike the positions relative to the buttons, this one
+	 * never moves to the start of the content.
+	 *
+	 * @since 2.9.0
+	 * @param string $content Post content.
+	 * @return string Content with the summary appended when applicable.
+	 */
+	public function ayudawp_append_after_content_summary( $content ) {
+		// The summary after the content belongs to the "after" anchor, so when
+		// that one is printed in a theme action it is not done here.
+		if ( ! class_exists( 'AyudaWP_AISS_AI_Summary' ) || ! $this->ayudawp_anchor_in_content( 'after' ) ) {
+			return $content;
+		}
+
+		if ( 'after_content' !== ayudawp_aiss_get_summary_position_for_context() ) {
+			return $content;
+		}
+
+		$post_id = $this->ayudawp_resolve_target_post_id( $content );
+		if ( ! $post_id || isset( $this->after_summary_done[ $post_id ] ) ) {
+			return $content;
+		}
+
+		// Off listings where the buttons are not shown, as the summary before
+		// the content (ayudawp_prepend_before_content_summary()).
+		if ( ! is_singular() && ! ayudawp_aiss_should_display_buttons() ) {
+			return $content;
+		}
+
+		$summary_options = ayudawp_aiss_get_summary_options();
+		if ( ! ayudawp_aiss_is_summary_active() && empty( $summary_options['ai_summary_frontend_button'] ) ) {
+			return $content;
+		}
+
+		if ( ! ayudawp_aiss_should_apply_summary( $post_id ) ) {
+			return $content;
+		}
+
+		$summary_html = AyudaWP_AISS_AI_Summary::get_summary_html( $post_id );
+		if ( '' === $summary_html ) {
+			return $content;
+		}
+
+		/*
+		 * Shared with ayudawp_add_share_buttons(), so whichever of the two runs
+		 * first places it: if this one does (a site that unhooked and hooked
+		 * the buttons filter again), the buttons it appends still follow the
+		 * summary.
+		 */
+		$this->after_summary_done[ $post_id ] = true;
+
+		return $content . $summary_html;
+	}
+
+	/**
 	 * Print the summary block's critical inline CSS in <head> (v2.1.0)
 	 *
 	 * Previously the critical CSS was emitted inside the_content next to the
@@ -494,6 +583,8 @@ class AyudaWP_AISS_Frontend {
 	 *
 	 * Implements the position matrix:
 	 * - `ai_summary_position === 'before_content'` → summary always at the start.
+	 * - `'after_content'` (v2.9.0) → summary right after the content, ahead of
+	 *   the buttons that follow it, if any.
 	 * - `ai_summary_position === 'before_buttons'` / `'after_buttons'` → summary
 	 *   is glued to the buttons block (first occurrence when buttons are
 	 *   inserted twice via `auto_insert_position === 'both'`).
@@ -556,23 +647,27 @@ class AyudaWP_AISS_Frontend {
 		// Pre-content summary: only rendered separately when the position is before_content.
 		$pre_summary = ( $has_summary && 'before_content' === $summary_pos ) ? $summary_html : '';
 
+		// Summary after the content (v2.9.0): right after it, ahead of any
+		// buttons that follow, and there even when the buttons go before.
+		$post_summary = ( $has_summary && 'after_content' === $summary_pos ) ? $summary_html : '';
+
 		switch ( $insert_position ) {
 			case 'before_content':
 				return array(
 					'before' => $pre_summary . $buttons_block,
-					'after'  => '',
+					'after'  => $post_summary,
 				);
 			case 'both':
 				// Summary appears once with the first buttons block; the second block stays plain.
 				return array(
 					'before' => $pre_summary . $buttons_block,
-					'after'  => '' !== $second_buttons_html ? $second_buttons_html : $buttons_html,
+					'after'  => $post_summary . ( '' !== $second_buttons_html ? $second_buttons_html : $buttons_html ),
 				);
 			case 'after_content':
 			default:
 				return array(
 					'before' => $pre_summary,
-					'after'  => $buttons_block,
+					'after'  => $post_summary . $buttons_block,
 				);
 		}
 	}
@@ -802,13 +897,14 @@ class AyudaWP_AISS_Frontend {
 			&& class_exists( 'AyudaWP_AISS_AI_Summary' )
 			&& ayudawp_aiss_should_apply_summary( $post_id );
 		$glued_position  = in_array( $summary_pos, array( 'before_buttons', 'after_buttons' ), true );
+		$after_content   = 'after_content' === $summary_pos;
 		$buttons_visible = '' !== $insert_position && ! ayudawp_aiss_is_post_excluded( $post_id );
 
 		if ( $buttons_visible ) {
 			$url          = (string) get_permalink( $post_id );
 			$title        = (string) get_the_title( $post_id );
 			$buttons_html = AyudaWP_AISS_Buttons::ayudawp_generate_buttons_html( null, null, $url, $title, $post_id );
-			$summary_html = ( $summary_on && $glued_position ) ? AyudaWP_AISS_AI_Summary::get_summary_html( $post_id ) : '';
+			$summary_html = ( $summary_on && ( $glued_position || $after_content ) ) ? AyudaWP_AISS_AI_Summary::get_summary_html( $post_id ) : '';
 			$second       = ( 'both' === $insert_position )
 				? AyudaWP_AISS_Buttons::ayudawp_generate_buttons_html( null, null, $url, $title, $post_id )
 				: '';
@@ -825,6 +921,13 @@ class AyudaWP_AISS_Frontend {
 
 		if ( $standalone ) {
 			$parts['before'] = AyudaWP_AISS_AI_Summary::get_summary_html( $post_id ) . $parts['before'];
+		}
+
+		// Summary after the content with no buttons on this post (v2.9.0), as in
+		// ayudawp_append_after_content_summary(). With buttons it is already in
+		// the "after" part.
+		if ( $summary_on && $after_content && ! $buttons_visible && ( is_singular() || '' !== $insert_position ) ) {
+			$parts['after'] = AyudaWP_AISS_AI_Summary::get_summary_html( $post_id );
 		}
 
 		return $parts;

@@ -179,17 +179,19 @@ class AyudaWP_AISS_Floating_Bar {
 			array( 'ayudawp-aiss-bar' )
 		);
 
+		// With the plugin's prefix since 2.9.0: a theme's own .hide-on-mobile or
+		// .is-single reached the bar (floating-bar.css, "Auto-hide").
 		if ( ! empty( $rest ) ) {
-			$classes[] = 'has-more';
+			$classes[] = 'ayudawp-aiss-has-more';
 		}
 		if ( empty( $shown ) ) {
-			$classes[] = 'is-single';
+			$classes[] = 'ayudawp-aiss-is-single';
 		}
 		if ( $autohide ) {
-			$classes[] = 'has-autohide';
+			$classes[] = 'ayudawp-aiss-has-autohide';
 		}
 		if ( $hide_mobile ) {
-			$classes[] = 'hide-on-mobile';
+			$classes[] = 'ayudawp-aiss-hide-on-mobile';
 		}
 
 		$html = '<div class="' . esc_attr( implode( ' ', $classes ) ) . '" data-post-id="' . esc_attr( (string) $post_id ) . '"'
@@ -286,7 +288,7 @@ class AyudaWP_AISS_Floating_Bar {
 			$icon  = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
 		}
 
-		$html  = '<details class="ayudawp-aiss-bar-more' . ( $single ? ' is-single' : '' ) . '">';
+		$html  = '<details class="ayudawp-aiss-bar-more' . ( $single ? ' ayudawp-aiss-is-single' : '' ) . '">';
 		$html .= '<summary class="ayudawp-share-btn ayudawp-aiss-bar-more-btn" aria-label="' . esc_attr( $label ) . '">'
 			. $icon
 			. '</summary>';

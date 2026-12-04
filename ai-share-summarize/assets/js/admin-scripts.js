@@ -1816,8 +1816,8 @@ window.AissPaginator = (function($) {
 			if ('minimal' !== look.colors) { cls.push(look.colors); }
 			if ('rounded' !== look.corners) { cls.push('corners-' + look.corners); }
 			cls.push('ayudawp-aiss-bar', 'aiss-bar-mock', 'aiss-bar-mock--' + view);
-			if (rest.length) { cls.push('has-more'); }
-			if (!shown.length) { cls.push('is-single'); }
+			if (rest.length) { cls.push('ayudawp-aiss-has-more'); }
+			if (!shown.length) { cls.push('ayudawp-aiss-is-single'); }
 			if (darkPage && 'auto' === look.dark && 'dark' !== look.colors && 'custom' !== look.colors) { cls.push('is-on-dark'); }
 
 			stage.className = 'aiss-bar-stage' + ('phone' === view ? ' is-phone' : '') + (darkPage ? ' is-dark' : '');
@@ -1839,7 +1839,7 @@ window.AissPaginator = (function($) {
 				if (rest.length) {
 					var single = !shown.length;
 					var wrap = document.createElement('span');
-					wrap.className = 'ayudawp-aiss-bar-more' + (single ? ' is-single' : '') + (expanded ? ' is-open' : '');
+					wrap.className = 'ayudawp-aiss-bar-more' + (single ? ' ayudawp-aiss-is-single' : '') + (expanded ? ' is-open' : '');
 					var more = single ? sample('__share') : document.createElement('span');
 					more.className = 'ayudawp-share-btn ayudawp-aiss-bar-more-btn';
 					more.removeAttribute('data-key');

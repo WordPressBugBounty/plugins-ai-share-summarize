@@ -580,6 +580,8 @@ class AyudaWP_AISS_Admin {
 			</a>
 			</nav>
 
+			<?php $this->ayudawp_render_visibility_promo(); ?>
+
 			<?php
 			/*
 			 * The settings tabs keep content and promo side by side, as since
@@ -621,6 +623,29 @@ class AyudaWP_AISS_Admin {
 				$promo_banner->render( 'horizontal' );
 			}
 			?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Visibility promotion at the top of the three tabs (2.9.0, roadmap entry 63).
+	 *
+	 * The same orange notice, icon and link VigIA shows for Visibility
+	 * (vigia/includes/class-extras-page.php, .vigia-notice-promo), and like
+	 * there it has no dismiss button: it shows until Visibility is active.
+	 * Who sees it: ayudawp_aiss_can_suggest_plugins().
+	 */
+	private function ayudawp_render_visibility_promo() {
+		if ( defined( 'NATIVE_AEO_PACK_VERSION' ) || ! ayudawp_aiss_can_suggest_plugins() ) {
+			return;
+		}
+		?>
+		<div class="aiss-notice aiss-notice-promo aiss-visibility-promo">
+			<p>
+				<span class="dashicons dashicons-visibility" aria-hidden="true"></span>
+				<?php esc_html_e( 'Visibility, a lightweight SEO plugin from the same authors, helps search engines and AI assistants read and cite your content, with schema, llms.txt and Markdown for AI agents.', 'ai-share-summarize' ); ?>
+				<a href="<?php echo esc_url( network_admin_url( 'plugin-install.php?tab=plugin-information&plugin=native-aeo-pack&TB_iframe=true&width=772&height=618' ) ); ?>" class="thickbox">&rarr; <?php esc_html_e( 'Get Visibility', 'ai-share-summarize' ); ?></a>
+			</p>
 		</div>
 		<?php
 	}
@@ -1812,7 +1837,7 @@ class AyudaWP_AISS_Admin {
 
 		$this->ayudawp_placements_callback( array( 'key' => 'ai_summary_placements' ) );
 
-		echo '<p class="description">' . esc_html__( 'The positions relative to the buttons fall back to the start of the content on posts where the buttons are not shown. This list is independent from where the buttons appear.', 'ai-share-summarize' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Before and after the content do not depend on the buttons. The positions relative to the buttons fall back to the start of the content where the buttons are not shown, for example where there is only the floating bar.', 'ai-share-summarize' ) . '</p>';
 	}
 
 	/**
@@ -2040,6 +2065,9 @@ class AyudaWP_AISS_Admin {
 			<label for="aiss-custom-code"><strong><?php esc_html_e( 'Content: text, HTML or scripts (optional)', 'ai-share-summarize' ); ?></strong></label>
 			<textarea id="aiss-custom-code" class="large-text code" rows="8" spellcheck="false"
 				name="ayudawp_aiss_summary_options[ai_summary_custom_content_code]" <?php wp_readonly( $can_edit, false ); ?>><?php echo esc_textarea( $code ); ?></textarea>
+			<?php if ( ! AyudaWP_AISS_AI_Summary::custom_code_is_intact( $code ) ) : ?>
+				<div class="notice notice-warning inline aiss-custom-code-damaged"><p><?php esc_html_e( 'The saved content contains characters that are not valid UTF-8, so it cannot be shown in this field and reaches your site damaged or not at all. Paste it again from its source and save the settings.', 'ai-share-summarize' ); ?></p></div>
+			<?php endif; ?>
 			<?php if ( $can_edit ) : ?>
 				<p class="description"><?php esc_html_e( 'Kept exactly as you paste it and loaded the first time the box is opened. Scripts that queue their work, like AdSense, Google Ad Manager or Tag Manager, work this way; scripts that rely on document.write do not.', 'ai-share-summarize' ); ?></p>
 			<?php else : ?>

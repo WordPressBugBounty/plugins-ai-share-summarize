@@ -27,8 +27,8 @@ class AyudaWP_AISS_Analytics_Page {
 		$start_date = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
 		$stats      = AyudaWP_AISS_Database::ayudawp_get_stats( $start_date, $end_date );
 
-		// Check if VigIA tip should be shown.
-		$show_vigia_tip = ! class_exists( 'VigIA_Database' ) && ! get_option( 'ayudawp_aiss_vigia_tip_dismissed', false );
+		// Check if VigIA tip should be shown (who sees it: ayudawp_aiss_can_suggest_plugins()).
+		$show_vigia_tip = ayudawp_aiss_can_suggest_plugins() && ! class_exists( 'VigIA_Database' ) && ! get_option( 'ayudawp_aiss_vigia_tip_dismissed', false );
 		?>
 
 		<?php if ( $show_vigia_tip ) : ?>
@@ -36,7 +36,7 @@ class AyudaWP_AISS_Analytics_Page {
 				<p>
 					<strong><?php echo esc_html__( 'Tip:', 'ai-share-summarize' ); ?></strong>
 					<?php echo esc_html__( 'Install VigIA to see AI crawler data per post in the Top Content table.', 'ai-share-summarize' ); ?>
-					<a href="<?php echo esc_url( admin_url( 'plugin-install.php?tab=plugin-information&plugin=vigia&TB_iframe=true&width=772&height=618' ) ); ?>" class="thickbox">
+					<a href="<?php echo esc_url( network_admin_url( 'plugin-install.php?tab=plugin-information&plugin=vigia&TB_iframe=true&width=772&height=618' ) ); ?>" class="thickbox">
 						<?php echo esc_html__( 'Learn more', 'ai-share-summarize' ); ?>
 					</a>
 				</p>

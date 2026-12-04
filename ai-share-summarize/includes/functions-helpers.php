@@ -80,6 +80,22 @@ function ayudawp_aiss_get_ai_buttons() {
 }
 
 /**
+ * AI buttons that cannot take the prompt in their address (v2.9.0)
+ *
+ * They open the assistant empty and copy the prompt to the clipboard for the
+ * reader to paste. The front end keeps its own copy of this list, the
+ * `copyPromptPlatforms` array of assets/js/ai-share-summarize.js; the
+ * harness abilities.php fails when the two differ. Read here by the
+ * list-platforms ability.
+ *
+ * @since 2.9.0
+ * @return array AI button keys.
+ */
+function ayudawp_aiss_get_copy_prompt_buttons() {
+	return array( 'gemini', 'deepseek', 'copilot' );
+}
+
+/**
  * Sanitize a title_style value against an allowlist of HTML tag names.
  *
  * The value is emitted in tag-name position (`<{$tag}>`), where `esc_attr()`
@@ -511,21 +527,18 @@ function ayudawp_aiss_validate_options( $input ) {
 	$stored = $stored_all;
 	if ( is_array( $stored ) ) {
 		/*
-		 * Rollback snapshot of the three keys `placements` replaced in 2.5.0
-		 * (`display_locations`, `auto_insert_content_types` and
-		 * `auto_insert_position`). The form no longer posts them, so without
-		 * this they would disappear on the first save and a rollback to 2.4.x
-		 * would land on a site with no buttons anywhere. Kept when the 2.3.0
-		 * snapshot went in 2.6.0: 2.5.0 is recent, and its removal has its own
-		 * release once the 2.5 series has settled (roadmap, entry 38).
+		 * `icon_style` (v2.8.0), the corners of "Icons only" until 2.7.x. The
+		 * screen no longer posts it, but a shortcode with style="icons-only"
+		 * on a site whose own buttons carry text still draws its icons with
+		 * these corners, as it did, so a save must not drop it.
+		 *
+		 * Until 2.8.x this also carried the rollback snapshot of the three
+		 * keys `placements` replaced in 2.5.0 (`display_locations`,
+		 * `auto_insert_content_types` and `auto_insert_position`). The 2.9.0
+		 * migration deletes them, and a save no longer brings them back
+		 * (roadmap, entry 38).
 		 */
-		/*
-		 * Same for `icon_style` (v2.8.0), the corners of "Icons only" until
-		 * 2.7.x. The screen no longer has it, but a shortcode with
-		 * style="icons-only" on a site whose own buttons carry text still
-		 * draws its icons with these corners, as it did.
-		 */
-		foreach ( array( 'display_locations', 'auto_insert_content_types', 'auto_insert_position', 'icon_style' ) as $legacy_key ) {
+		foreach ( array( 'icon_style' ) as $legacy_key ) {
 			if ( isset( $stored[ $legacy_key ] ) && ! isset( $validated[ $legacy_key ] ) ) {
 				$validated[ $legacy_key ] = $stored[ $legacy_key ];
 			}
@@ -992,6 +1005,9 @@ function ayudawp_aiss_get_placement_positions( $key = 'placements' ) {
 			'before_buttons' => __( 'Right before the share buttons', 'ai-share-summarize' ),
 			'after_buttons'  => __( 'Right after the share buttons', 'ai-share-summarize' ),
 			'before_content' => __( 'Before the content', 'ai-share-summarize' ),
+			// Since 2.9.0. Like "Before the content", it does not depend on
+			// the buttons, so it keeps its place where only the floating bar is.
+			'after_content'  => __( 'After the content', 'ai-share-summarize' ),
 			// Keeps what the old "Do not display" position did: the summary is
 			// generated and available to the shortcode and the REST API, but
 			// the post does not print it.
@@ -1202,6 +1218,23 @@ function ayudawp_aiss_is_canonical_ai_plugin_active() {
 		include_once ABSPATH . 'wp-admin/includes/plugin.php';
 	}
 	return is_plugin_active( 'ai/ai.php' );
+}
+
+/**
+ * Whether the current user should see the suggestions of sibling plugins (2.9.0).
+ *
+ * Only users who can install plugins: the plugin details open from
+ * network_admin_url(), which is admin_url() on a single site. On a network,
+ * plugin-install.php refuses a subsite administrator and sends everyone else to
+ * the network admin (wp-admin/plugin-install.php:18-25 in 7.1), which cannot be
+ * framed from another subdomain (X-Frame-Options SAMEORIGIN,
+ * wp-admin/includes/admin-filters.php:47). So on a network they show on the
+ * main site only.
+ *
+ * @return bool
+ */
+function ayudawp_aiss_can_suggest_plugins() {
+	return current_user_can( 'install_plugins' ) && ( ! is_multisite() || is_main_site() );
 }
 
 /**

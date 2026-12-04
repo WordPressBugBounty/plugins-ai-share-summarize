@@ -768,6 +768,30 @@
 	margin-bottom: 20px !important;
 }
 
+/* Visibility promotion at the top of the three tabs: the same orange notice
+   VigIA uses for Visibility (vigia/assets/css/extras-styles.css, .vigia-notice
+   and .vigia-notice-promo), rule for rule. */
+.aiss-notice {
+	padding: 12px 15px;
+	margin-bottom: 20px;
+	border-left-width: 4px;
+	border-left-style: solid;
+}
+
+.aiss-notice-promo {
+	background: #fff4e5;
+	border-color: #e8842c;
+}
+
+.aiss-notice-promo p {
+	margin: 0 0 8px;
+	color: #ad5800;
+}
+
+.aiss-notice-promo p:last-child {
+	margin-bottom: 0;
+}
+
 /* Data retention row alignment (WP 7.0 fix) */
 .aiss-retention-row > div {
 	display: flex;
@@ -1428,8 +1452,8 @@
 	flex-wrap: nowrap;
 }
 
-.aiss-bar-mock--left:not(.has-more),
-.aiss-bar-mock--right:not(.has-more) {
+.aiss-bar-mock--left:not(.ayudawp-aiss-has-more),
+.aiss-bar-mock--right:not(.ayudawp-aiss-has-more) {
 	max-height: 92%;
 	overflow-y: auto;
 }
@@ -1467,7 +1491,7 @@
 	height: 40px;
 }
 
-.aiss-bar-mock .ayudawp-aiss-bar-more.is-open:not(.is-single) > .ayudawp-aiss-bar-more-btn svg {
+.aiss-bar-mock .ayudawp-aiss-bar-more.is-open:not(.ayudawp-aiss-is-single) > .ayudawp-aiss-bar-more-btn svg {
 	transform: rotate(45deg);
 }
 

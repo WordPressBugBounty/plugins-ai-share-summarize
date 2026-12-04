@@ -89,8 +89,11 @@
 /*
  * With a "More" panel the side bar holds at most six buttons, so it no longer
  * needs its own scroll, and the scroll would clip the panel that opens beside
- * it (v2.8.0).
+ * it (v2.8.0). The bare .has-more is what pages cached before 2.9.0 still
+ * carry (see "Auto-hide" for why the classes were renamed); out in 2.10.0.
  */
+.ayudawp-aiss-floating--left.ayudawp-aiss-has-more,
+.ayudawp-aiss-floating--right.ayudawp-aiss-has-more,
 .ayudawp-aiss-floating--left.has-more,
 .ayudawp-aiss-floating--right.has-more {
 	max-height: none;
@@ -150,7 +153,7 @@
 	transition: transform 0.2s ease;
 }
 
-.ayudawp-aiss-bar-more:not(.is-single)[open] > .ayudawp-aiss-bar-more-btn svg {
+.ayudawp-aiss-bar-more:not(.ayudawp-aiss-is-single):not(.is-single)[open] > .ayudawp-aiss-bar-more-btn svg {
 	transform: rotate(45deg);
 }
 
@@ -158,11 +161,14 @@
  * "A single Share button" (v2.8.0): the toggle is the only thing in sight, so
  * it looks like a button and not like the dashed "+" that hangs off a row of
  * buttons; it shows the share icon and stays still when the panel opens.
+ * The bare .is-single, as .has-more above, only for pages cached before 2.9.0.
  */
+.ayudawp-share-buttons.icons-only.ayudawp-aiss-bar .ayudawp-aiss-bar-more.ayudawp-aiss-is-single > .ayudawp-share-btn.ayudawp-aiss-bar-more-btn,
 .ayudawp-share-buttons.icons-only.ayudawp-aiss-bar .ayudawp-aiss-bar-more.is-single > .ayudawp-share-btn.ayudawp-aiss-bar-more-btn {
 	border-style: solid;
 }
 
+.ayudawp-aiss-bar-more.ayudawp-aiss-is-single > .ayudawp-aiss-bar-more-btn .ayudawp-icon-wrapper,
 .ayudawp-aiss-bar-more.is-single > .ayudawp-aiss-bar-more-btn .ayudawp-icon-wrapper {
 	display: inline-flex;
 }
@@ -216,45 +222,43 @@
 
 /* =============================================
    Auto-hide
-   The bar is visible by default. `js-autohide` is added by the script, so a
-   site where the JS never runs keeps a usable bar instead of an invisible one.
+   The bar is visible by default. The script adds `ayudawp-aiss-js-autohide`
+   for the fade and `ayudawp-aiss-is-hidden` while the bar is out of sight, so
+   a site where the JS never runs keeps a usable bar instead of an invisible
+   one.
+
+   Since 2.9.0 the bar's state classes carry the plugin's prefix. With bare
+   names a theme's own rule reached the bar: Foundation's
+   `.is-visible { display: block !important; }` showed it on phones with "Hide
+   on mobile" on. And the class hides instead of showing: an optimiser that
+   keeps only the CSS it sees in use (Remove Unused CSS and the like) and drops
+   the rule of the state it did not see leaves the bar in sight, never hidden
+   for good.
    ============================================= */
-.ayudawp-aiss-floating.js-autohide {
+.ayudawp-aiss-floating.ayudawp-aiss-js-autohide {
+	transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s ease;
+}
+
+.ayudawp-aiss-floating.ayudawp-aiss-is-hidden {
 	opacity: 0;
 	visibility: hidden;
-	transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s ease;
 	pointer-events: none;
 }
 
-.ayudawp-aiss-floating--left.js-autohide {
+.ayudawp-aiss-floating--left.ayudawp-aiss-is-hidden {
 	transform: translateY(-50%) translateX(-12px);
 }
 
-.ayudawp-aiss-floating--right.js-autohide {
+.ayudawp-aiss-floating--right.ayudawp-aiss-is-hidden {
 	transform: translateY(-50%) translateX(12px);
 }
 
-.ayudawp-aiss-floating--bottom.js-autohide {
+.ayudawp-aiss-floating--bottom.ayudawp-aiss-is-hidden {
 	transform: translateX(-50%) translateY(12px);
 }
 
-.ayudawp-aiss-floating.js-autohide.is-visible {
-	opacity: 1;
-	visibility: visible;
-	pointer-events: auto;
-}
-
-.ayudawp-aiss-floating--left.js-autohide.is-visible,
-.ayudawp-aiss-floating--right.js-autohide.is-visible {
-	transform: translateY(-50%) translateX(0);
-}
-
-.ayudawp-aiss-floating--bottom.js-autohide.is-visible {
-	transform: translateX(-50%) translateY(0);
-}
-
 @media (prefers-reduced-motion: reduce) {
-	.ayudawp-aiss-floating.js-autohide {
+	.ayudawp-aiss-floating.ayudawp-aiss-js-autohide {
 		transition: none;
 	}
 }
@@ -304,16 +308,10 @@
 		max-width: none;
 	}
 
-	.ayudawp-aiss-floating--left.js-autohide,
-	.ayudawp-aiss-floating--right.js-autohide,
-	.ayudawp-aiss-floating--bottom.js-autohide {
+	.ayudawp-aiss-floating--left.ayudawp-aiss-is-hidden,
+	.ayudawp-aiss-floating--right.ayudawp-aiss-is-hidden,
+	.ayudawp-aiss-floating--bottom.ayudawp-aiss-is-hidden {
 		transform: translateY(12px);
-	}
-
-	.ayudawp-aiss-floating--left.js-autohide.is-visible,
-	.ayudawp-aiss-floating--right.js-autohide.is-visible,
-	.ayudawp-aiss-floating--bottom.js-autohide.is-visible {
-		transform: translateY(0);
 	}
 
 	/* Every position is a strip along the bottom here, so "More" opens above
@@ -330,7 +328,13 @@
 		max-height: 60vh;
 	}
 
+	/*
+	 * "Hide on mobile" is a choice made in the settings, so nothing else
+	 * decides it (2.9.0). The bare .hide-on-mobile only for pages cached
+	 * before 2.9.0.
+	 */
+	.ayudawp-aiss-floating.ayudawp-aiss-hide-on-mobile,
 	.ayudawp-aiss-floating.hide-on-mobile {
-		display: none;
+		display: none !important;
 	}
 }

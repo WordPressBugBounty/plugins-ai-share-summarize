@@ -3,7 +3,7 @@ Contributors: fernandot,ayudawp
 Tags: claude, chatgpt, social share, ai, perplexity
 Requires at least: 6.1
 Tested up to: 7.1
-Stable tag: 2.8.1
+Stable tag: 2.9.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -42,6 +42,11 @@ Among the **first plugins to integrate the native WordPress 7.0 AI Connectors AP
 
 * Click tracking per platform and per post, timeline chart with per-platform breakdown, period comparison (previous period, same period last year, custom range), CSV export.
 * Dashboard widget with 7-day sparkline. [VigIA](https://wordpress.org/plugins/vigia/) cross-reference (clicks vs. AI crawler visits) when active. Redis/Memcached compatible.
+
+= For AI agents =
+
+* **Abilities API**: 11 abilities that AI agents and automation tools can discover and run through the REST API or an MCP server. They read a post's summary, the posts still missing one, click totals, top posts and top buttons, and they generate, write or delete summaries or hide them on a post.
+* **Same permissions as the screens**: anything about one post needs permission to edit that post, and site-wide figures need permission to manage options. The four that write can be turned off with a filter.
 
 = Why use it? =
 
@@ -87,7 +92,7 @@ Among the **first plugins to integrate the native WordPress 7.0 AI Connectors AP
 15. **Configure data retention**: Set retention period and optionally delete all data when plugin is uninstalled
 16. **Configure the AI Summary** in its own tab:
     - Choose the generation mode (AI with extractive fallback, AI only, extractive only, or disabled) and, optionally, the AI model
-    - Choose position (before / after the buttons, before the content, or disabled)
+    - Choose position (before or after the buttons, before or after the content, or disabled)
     - Pick the post types where summaries should be generated (fully independent from the buttons' list)
     - Optionally enable the visitor-facing "Generate AI summary" button for posts without a stored summary
     - On WordPress 7.0+, configure your AI provider in **Settings > Connectors** (the plugin reuses those credentials — no API keys to manage here)
@@ -120,7 +125,7 @@ Yes, AI Summaries & Share Buttons is 100% free with all features included, inclu
 
 = How does the inline AI summary work? =
 
-When you publish or update a post, the plugin generates a short summary asynchronously (in a background WP-Cron event, to avoid blocking the editor save). The summary then appears inline next to the share buttons, inside a collapsible block. Visitors can expand it without leaving the page. You can disable the feature globally in **Settings > AI Summaries & Share Buttons > AI Summary**, choose where the summary is placed (before/after the buttons, or before the content), and override or edit the text per post from the editor sidebar.
+When you publish or update a post, the plugin generates a short summary asynchronously (in a background WP-Cron event, to avoid blocking the editor save). The summary then appears inline next to the share buttons, inside a collapsible block. Visitors can expand it without leaving the page. You can disable the feature globally in **Settings > AI Summaries & Share Buttons > AI Summary**, choose where the summary is placed (before or after the buttons, or before or after the content), and override or edit the text per post from the editor sidebar.
 
 = Why does a short post have no summary? =
 
@@ -403,6 +408,17 @@ The plugin detects and integrates with:
 
 When enabled, buttons will automatically be hidden on content marked as noindex in any of these plugins. With Visibility, both the per-post noindex and its bulk per-content-type rules (with their per-post exceptions) are respected.
 
+= Can AI agents and MCP clients use the plugin? =
+
+Yes, through the WordPress Abilities API, which WordPress includes since 6.9 (older versions simply do not list them).
+
+* The plugin adds 11 abilities in the AI Summaries & Share Buttons category, named `ayudawp-aiss/...`.
+* Seven read: a post's summary, posts without one, available buttons, click totals, top posts, top buttons and the clicks of one post.
+* Four write: generate, write or delete a summary, and hide the buttons or the summary on a post.
+* They show in the REST API under `wp-abilities/v1` and in any MCP server that reads abilities, such as the MCP Adapter.
+* Each one asks for the same permission as the screen that does the same thing.
+* To turn off the four that write: `add_filter( 'ayudawp_aiss_can_write_via_abilities', '__return_false' );`
+
 == External services ==
 
 This plugin connects to third-party AI providers **only when the inline AI Summary feature is enabled** and an AI Connector is configured (or the WP AI Client is available). All other features — social and AI share buttons, click analytics, the extractive PHP fallback summary — run entirely on your own server and do not contact any external service.
@@ -454,42 +470,27 @@ The social and AI sharing buttons render as `<a>` / `<button>` elements that ope
 
 == Changelog ==
 
-= 2.8.1 =
-The floating bar now shows on short pages and in themes that scroll inside their own container. Custom content inside the summary box can no longer break the page, keeps its shortcodes as written and loads in only one box.
+= 2.9.0 =
+AI agents can read and write summaries and read click stats through 11 abilities. The summary can go after the content, and the floating bar follows its settings in more themes (custom CSS for its classes needs the new names). The old location settings from before 2.5.0 are removed.
 
-* Improved: Custom content inside the summary box can now contain a closing template tag, which was refused until now.
-* Improved: For developers, the custom content now arrives in the `ayudawp_aiss_summary_custom_html` filter inside a `script` element of type `application/json` with the class `ayudawp-aiss-custom-code`, instead of a `template`. The front-end script still reads the `template` of pages cached before this version.
-* Fix: With Show it only while scrolling down on, which is the default, the floating bar never showed on pages too short to scroll 200 pixels. On those pages it now stays in sight, on a page with a little more room it appears halfway down, and long pages work as before.
-* Fix: In themes that scroll inside their own container instead of the window, the floating bar with that same setting never showed, not even on long pages. It now stays in sight there.
-* Fix: Custom content inside the summary box that left something open, such as a comment, a script or a style, hid the rest of the page. The content is now printed as inert data and turned into markup inside its space when the box opens, so whatever it leaves open stays there.
-* Fix: Shortcodes written in the custom content ran when the box was next to the share buttons, and plugins that read the text of the post, such as SEO plugins building the article body, got the text of the custom content too. Neither happens now.
-* Fix: With the summary box twice on a page, such as the shortcode plus the automatic box, the custom content loaded twice, in two spaces with the same id. Now only the first box that is opened gets it.
-
-= 2.8.0 =
-New name: AI Summaries & Share Buttons. The Share Buttons tab is redone: available buttons, then in-content buttons and floating bar set up the same way, with previews. The bar can have its own buttons, order and look. Your site looks the same until you change it.
-
-* New: The plugin is now called AI Summaries & Share Buttons. The settings menu, the settings page, the editor panel and box, the dashboard widget and the analytics CSV files use the new name. The slug, the settings and the data do not change. In other languages the new name shows in English until its translation is updated.
-* New: The Share Buttons tab is organized in three parts. Available buttons is the catalog of the site, as narrow chips. In-content buttons and Floating bar have the same six rows in the same order (where, buttons and order, in sight, appearance, what only that place has, and a preview), with the same controls and the same words. What you tick in the catalog shows up at once in the order lists of both sections, before saving.
-* New: Live preview of the buttons block, as the last row of In-content buttons. The server draws the real block from the settings as they are before you save, in a desktop or a phone frame, where the compact mode works as on the site, with an optional dark background. Nothing runs inside the frame, and when the session has expired it says so instead of failing.
-* New: The in-content buttons can show all the available buttons, as until now, or only the ones you choose. Either way they are ordered by dragging within each group.
-* New: The appearance has one row per setting, shared by both places: Button (text only, icon and text, or icon only), Color (minimal, brand colors, outline, for dark backgrounds or custom colors), Corners (rounded, circular or square), Size and Dark backgrounds. Icons only is now a choice of Button, so icon buttons can take any color, and the corners apply to every button.
-* New: The floating bar takes its buttons, their order and its appearance from the in-content buttons by default, or has its own: tick and order its buttons, and pick its color, corners, size and dark backgrounds setting. It is always icons.
-* New: The floating bar keeps a few buttons in sight (four by default) with the rest behind a + button that opens them in a panel beside the bar, can show a single Share button that opens them all, or can show all of them. When only one would be left over, it is shown. The native share button only counts as in sight where the browser can show it. On phones the panel opens above the strip. It closes with Escape or a click outside, and works without JavaScript.
-* New: Sites that update see the same buttons as before. Icons only becomes Icon only in brand colors with the corners it had, a floating bar that was already on keeps every button in sight in brand colors, and a site that never saved the compact mode keeps every button in sight on phones. Going back to 2.7.1 right after updating, before saving the settings, shows them the same too. Checked by comparing what 2.7.1 and 2.8.0 draw, button by button.
-* New: For developers, the `ayudawp_aiss_floating_bar_buttons` filter now receives the bar's buttons (the in-content list, or the bar's own) instead of every enabled one, and what it returns is split between the ones in sight and the panel.
-* Improved: CSS classes change for themes and custom CSS. The brand colors of icon buttons now come from `.brand`, as for any other button, and `.icons-only` only gives them their shape and size. The corners are `.corners-circle` and `.corners-square`, for every button, instead of `.circular` and `.square` next to `.icons-only`. CSS that targets those classes may need updating. The shortcode still accepts `style="icons-only"`, `show_icons` and `icon_style`.
-* Improved: The compact mode on phones of new installs is now a few buttons and More, with three in sight. Until now it was a single Share button. Sites that saved it keep theirs.
-* Fix: On phones, a centered block in the Icons only style with the compact mode set to a single Share button showed every button and the Share button at once. It now shows only the Share button until it is opened.
-* Fix: Updating the plugin while it was deactivated and then activating it skipped the settings migrations, because activation wrote the new version over the old one. Now activation only writes the version on a new install, and a site that already has settings is migrated on the next page load.
-* Fix: With the compact mode set to a few buttons and More, the native share button counted among the ones in sight even where the browser hides it, so one fewer showed on phones. The next one now takes its place, and More goes away when nothing is left behind it.
-* Fix: Saving the settings from code, or from a form without some of its sections, emptied where the buttons appear, turned the floating bar options off and reset the button style. What does not arrive in a save is now kept.
+* New: 11 abilities for AI agents and automation tools, registered in the WordPress Abilities API under the AI Summaries & Share Buttons category. Seven read: the summary of a post and its state (`get-summary`), the posts of a content type that still have no summary (`get-summary-coverage`), the available buttons (`list-platforms`), click totals against the previous period (`get-click-stats`), the most shared posts (`get-top-content`), the most clicked buttons (`get-top-platforms`) and the clicks of one post by button (`get-post-clicks`). Four write: generate a summary (`generate-summary`), write one by hand (`set-summary`), delete it (`delete-summary`) and hide the buttons or the summary on a post (`set-post-exclusion`). They need WordPress 6.9 or later and show in the REST API under `wp-abilities/v1` and in any MCP server that reads abilities.
+* New: Each ability asks for the same permission as the screen that does the same thing: permission to edit the post for everything about one post, and permission to manage options for the figures of the whole site. Generating with AI spends credit like the Regenerate button in the editor, never replaces a summary written by hand unless asked to, and waits while another generation of the same post is running. A summary can only be written on content types where summaries are enabled. To turn off the four abilities that write, return false from the `ayudawp_aiss_can_write_via_abilities` filter.
+* New: An After the content position for the AI summary. The summary goes right after the post, ahead of any buttons that follow it, with or without buttons in the content, so it keeps its place where only the floating bar is shown. Before and after the buttons still move it to the start of the content where the buttons are not shown. Going back to an earlier version shows the summary before the buttons until this position is chosen again.
+* New: Until Visibility is active, the three tabs of the settings screen suggest it at the top, with the same notice VigIA uses. Visibility is our lightweight SEO plugin that helps search engines and AI assistants read and cite your content. This suggestion and the VigIA one on the Analytics tab show only to users who can install plugins, and on a multisite network only on the main site, where the plugin details can open.
+* Improved: For developers, the `ayudawp_aiss_summary_generated` action also fires when a summary is written by hand through the abilities, with `manual` as the provider, and when one is deleted, with an empty provider, so page caches that listen to it are purged.
+* Improved: The AI Summary tab warns when the saved custom content has characters that are not valid UTF-8. That content showed as an empty field, so saving the tab erased it, and it reached the site with question marks or not at all.
+* Fix: The floating bar stays pinned to the screen in themes, page builders and page-transition scripts that wrap the footer in a container with a transform, a filter or a perspective. There the bar ignored the chosen position and sat wherever that container ended, usually at the bottom of the page.
+* Fix: When the floating bar shows only while scrolling down, it now appears in themes that scroll the page inside a container of their own, and stays in sight on pages that do not let the window scroll. On phones, the address bar that shows and hides while scrolling no longer makes the bar appear and disappear on pages just long enough to hide it.
+* Fix: The floating bar follows its settings in themes that style generic class names of their own. In themes built on Foundation, whose `.is-visible` rule reached the bar, it showed on phones with Hide on mobile turned on. Its classes now start with `ayudawp-aiss-` (`hide-on-mobile`, `has-more`, `is-single` and `has-autohide`), it is hidden with `ayudawp-aiss-is-hidden` instead of shown with `is-visible`, and `js-autohide` is now `ayudawp-aiss-js-autohide`, so custom CSS written for the old names needs the new ones. Being hidden by a class, the bar can no longer stay hidden for good when an optimization plugin removes the CSS it does not see in use. The notice shown after copying a link uses `ayudawp-aiss-is-visible` instead of `is-visible`.
+* Fix: Next to the share buttons, WordPress corrected the spelling of its own name inside the custom content of the summary box (a lowercase p became a capital P), which could break a class name, a link or a script. The custom content now arrives exactly as written.
+* Fix: The three location settings that 2.5.0 replaced (where to display, content types and insertion position) are removed from the stored settings, and saving no longer keeps them. Going back to a version older than 2.5.0 now shows no automatic buttons until its settings are saved again. Going back to 2.5.0 or later is not affected.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/ai-share-summarize/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 2.8.1 =
-The floating bar now shows on short pages and in themes that scroll inside their own container. Custom content inside the summary box can no longer break the page, keeps its shortcodes as written and loads in only one box.
+= 2.9.0 =
+AI agents can read and write summaries and read click stats through 11 abilities. The summary can go after the content, and the floating bar follows its settings in more themes (custom CSS for its classes needs the new names). The old location settings from before 2.5.0 are removed.
 
 == Advanced Usage ==
 
@@ -687,7 +688,7 @@ The main container has top and bottom border lines. You can hide either of them 
 * SEO-friendly markup options
 * Post meta for individual exclusions
 * Centralized platform color definitions
-* Filters: `ayudawp_aiss_floating_bar_buttons` (which buttons the bar shows), `ayudawp_aiss_show_floating_bar` (whether it renders on a given request), `ayudawp_aiss_utm_args` (the campaign parameters added to a shared link), `ayudawp_aiss_trusted_proxies` (which addresses may set the forwarding header behind a CDN or load balancer), `ayudawp_aiss_content_anchors` (print the blocks in theme actions), `ayudawp_aiss_summary_min_words` (minimum length for a summary), `ayudawp_aiss_summary_custom_html` (the custom content inside the summary box, per post) and `ayudawp_aiss_google_preferred_domain` (the domain sent to Google)
+* Filters: `ayudawp_aiss_floating_bar_buttons` (which buttons the bar shows), `ayudawp_aiss_show_floating_bar` (whether it renders on a given request), `ayudawp_aiss_utm_args` (the campaign parameters added to a shared link), `ayudawp_aiss_trusted_proxies` (which addresses may set the forwarding header behind a CDN or load balancer), `ayudawp_aiss_content_anchors` (print the blocks in theme actions), `ayudawp_aiss_summary_min_words` (minimum length for a summary), `ayudawp_aiss_summary_custom_html` (the custom content inside the summary box, per post) `ayudawp_aiss_google_preferred_domain` (the domain sent to Google) and `ayudawp_aiss_can_write_via_abilities` (return false to turn off the four abilities that write)
 
 
 == Support ==

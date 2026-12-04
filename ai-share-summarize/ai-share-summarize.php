@@ -3,7 +3,7 @@
  * Plugin Name: AI Summaries & Share Buttons
  * Plugin URI: https://servicios.ayudawp.com/
  * Description: Inline AI summary on every post + one-click sharing to social networks and 11 AI assistants (Claude, ChatGPT, Gemini, Grok, Perplexity, DeepSeek, Mistral, Copilot, Qwen, Meta AI). Powered by the new WordPress 7.x AI Connectors.
- * Version: 2.8.1
+ * Version: 2.9.0
  * Author: Fernando Tellado
  * Author URI: https://ayudawp.com/
  * Text Domain: ai-share-summarize
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define plugin constants.
-define( 'AYUDAWP_AISS_VERSION', '2.8.1' );
+define( 'AYUDAWP_AISS_VERSION', '2.9.0' );
 define( 'AYUDAWP_AISS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_AISS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'AYUDAWP_AISS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
@@ -79,6 +79,9 @@ class AyudaWP_AI_Share_Summarize {
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-analytics-page.php';
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-dashboard-widget.php';
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-aiss-promo-banner.php';
+
+		// Abilities API (v2.9.0). Registers nothing before WordPress 6.9.
+		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-abilities.php';
 	}
 
 	/**
@@ -104,6 +107,9 @@ class AyudaWP_AI_Share_Summarize {
 
 		// REST API endpoints.
 		add_action( 'rest_api_init', array( 'AyudaWP_AISS_REST_API', 'ayudawp_register_routes' ) );
+
+		// Abilities for agents and MCP clients (v2.9.0).
+		AyudaWP_AISS_Abilities::init();
 
 		// Dashboard widget.
 		add_action( 'wp_dashboard_setup', array( 'AyudaWP_AISS_Dashboard_Widget', 'ayudawp_register' ) );
@@ -269,8 +275,8 @@ class AyudaWP_AI_Share_Summarize {
 		 * site with "Pages" ticked under locations but not under content types
 		 * was showing nothing on pages, so `page` is not written. Migrating the
 		 * settings literally would have made buttons appear where that site
-		 * never had them. The old keys are left in place as a rollback snapshot
-		 * (see the carry-over in ayudawp_aiss_validate_options()).
+		 * never had them. The old keys stayed in place as a rollback snapshot
+		 * until the 2.9.0 migration below, which deletes them.
 		 */
 		if ( version_compare( $from_version, '2.5.0', '<' ) && ! isset( $options['placements'] ) ) {
 			$options['placements'] = self::ayudawp_derive_placements_from_legacy( $options );
@@ -334,6 +340,30 @@ class AyudaWP_AI_Share_Summarize {
 						$kept[ $key ] = $value;
 					}
 				}
+				if ( count( $kept ) !== count( $current ) ) {
+					update_option( 'ayudawp_aiss_options', $kept );
+				}
+			}
+		}
+
+		/*
+		 * Migration for v2.9.0: delete the rollback snapshot the 2.5.0 block
+		 * left of the three settings `placements` replaced
+		 * (`display_locations`, `auto_insert_content_types` and
+		 * `auto_insert_position`). Same reason as the 2.6.0 block: the 2.5
+		 * series has settled and these keys are dead weight in an autoloaded
+		 * option. Runs last, and only when both things that replace them
+		 * exist: `placements`, which the 2.5.0 block derives from them, and
+		 * the summary option, which ayudawp_aiss_derive_summary_options_from_legacy()
+		 * builds from the content-type list while it is missing. A rollback
+		 * to 2.4.x after this finds no location settings and inserts no
+		 * buttons until its settings are saved again; 2.5.0 and later read
+		 * `placements` and are unaffected.
+		 */
+		if ( version_compare( $from_version, '2.9.0', '<' ) && is_array( get_option( 'ayudawp_aiss_summary_options' ) ) ) {
+			$current = get_option( 'ayudawp_aiss_options' );
+			if ( is_array( $current ) && isset( $current['placements'] ) ) {
+				$kept = array_diff_key( $current, array_flip( array( 'display_locations', 'auto_insert_content_types', 'auto_insert_position' ) ) );
 				if ( count( $kept ) !== count( $current ) ) {
 					update_option( 'ayudawp_aiss_options', $kept );
 				}
