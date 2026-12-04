@@ -1,6 +1,6 @@
 <?php
 /**
- * SEO Integration class for AI Summaries & Share Buttons plugin
+ * SEO Integration class for SummarIA plugin
  *
  * Handles detection of SEO plugins and noindex status checking.
  *

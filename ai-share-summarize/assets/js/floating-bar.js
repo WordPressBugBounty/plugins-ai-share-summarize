@@ -1,5 +1,5 @@
 /**
- * AI Summaries & Share Buttons — floating bar behaviour (v2.5.0)
+ * SummarIA — floating bar behaviour (v2.5.0)
  *
  * Only loaded on pages where the bar actually renders. Clicks, tracking and
  * tooltips are not handled here: the main script delegates those on document,
@@ -138,7 +138,10 @@
      * height with its own overflow) never moves the window. There the window
      * has no room and the bar stays in sight. Against the height of the
      * initial containing block (v2.9.0), which a mobile address bar does not
-     * change, rather than innerHeight, which it does.
+     * change, rather than innerHeight, which it does. A page without a
+     * doctype (quirks mode, v2.10.0) gives the height of the content there
+     * instead, so the bar never hid: in that mode the viewport's height is
+     * the body's.
      *
      * @return {number} Distance between the top and the bottom of the page.
      */
@@ -148,7 +151,11 @@
         }
 
         var root = document.scrollingElement || document.documentElement;
-        var view = document.documentElement.clientHeight || window.innerHeight;
+        var view = ('BackCompat' === document.compatMode && document.body)
+            ? document.body.clientHeight
+            : document.documentElement.clientHeight;
+
+        view = view || window.innerHeight;
 
         return Math.max(0, root.scrollHeight - view);
     }
@@ -273,7 +280,11 @@
 
             short = now;
             setLast(source, positionOf(source));
-            apply(short || positionOf(source) > revealFor(source));
+            // The window is the page (v2.10.0): past its own point it shows the
+            // bar, even when a container was the last thing to move. Deciding
+            // with that container alone hid the bar until the next scroll.
+            setLast(window, scrollTop());
+            apply(short || scrollTop() > revealAt || (window !== source && positionOf(source) > revealFor(source)));
         }
 
         function scheduleMeasure() {

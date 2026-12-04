@@ -1,5 +1,5 @@
 /**
- * AI Summaries & Share Buttons - Admin Scripts
+ * SummarIA - Admin Scripts
  *
  * Reusable paginator class, analytics dashboard with period comparison,
  * chart rendering (per-platform + comparison modes), export dropdown.
@@ -189,8 +189,11 @@ window.AissPaginator = (function($) {
 	var customCompareDateFrom  = null;
 	var customCompareDateTo    = null;
 	var currentTimelineData    = null;
-	var currentTimelineMode    = 'platform'; // 'platform' or 'total'
+	var currentTimelineMode    = 'platform'; // Mode of currentTimelineData: 'platform' or 'total'.
 	var compareTimelineData    = null;
+
+	// Number of the latest request of each loader (2.10.0). See newRequest().
+	var latestRequest = {};
 
 	/*
 	 * Colour, type and display name of every platform (v2.6.0). They come from
@@ -505,10 +508,35 @@ window.AissPaginator = (function($) {
 	}
 
 	/**
+	 * Start a request of one loader and say later whether it is still the latest (2.10.0)
+	 *
+	 * Answers arrive in any order. Changing the period and ticking "Compare to"
+	 * before the first answer came back let the older one win: the comparison
+	 * chart got the per-platform rows, the same day several times, and the
+	 * cards and tables could show the previous period. Each loader now keeps
+	 * only the answer to its latest request, and clearing a loader also drops
+	 * the answer still on its way.
+	 *
+	 * @param {string} key Loader name.
+	 * @return {Function} Returns true while no newer request of that loader started.
+	 */
+	function newRequest(key) {
+		latestRequest[key] = (latestRequest[key] || 0) + 1;
+		var ticket = latestRequest[key];
+		return function() {
+			return latestRequest[key] === ticket;
+		};
+	}
+
+	/**
 	 * Load statistics cards
 	 */
 	function loadStats() {
+		var isLatest = newRequest('stats');
 		apiRequest('stats', {}, function(data) {
+			if (!isLatest()) {
+				return;
+			}
 			$('#aiss-total-clicks').text(formatNumber(data.total_clicks));
 			$('#aiss-unique-platforms').text(formatNumber(data.unique_platforms));
 			$('#aiss-unique-posts').text(formatNumber(data.unique_posts));
@@ -533,7 +561,11 @@ window.AissPaginator = (function($) {
 	 * Load comparison stats for stat cards
 	 */
 	function loadCompareStats() {
+		var isLatest = newRequest('compareStats');
 		apiRequest('stats/compare', getCompareParams(), function(data) {
+			if (!isLatest()) {
+				return;
+			}
 			updateCompareDisplay('aiss-total-clicks-compare',
 				data.total_clicks_change, data.total_clicks_previous);
 			updateCompareDisplay('aiss-unique-platforms-compare',
@@ -547,7 +579,11 @@ window.AissPaginator = (function($) {
 	 * Load comparison timeline for chart overlay
 	 */
 	function loadCompareTimeline() {
+		var isLatest = newRequest('compareTimeline');
 		apiRequest('timeline/compare', getCompareParams(), function(data) {
+			if (!isLatest()) {
+				return;
+			}
 			compareTimelineData = data;
 			renderChart();
 		});
@@ -557,6 +593,7 @@ window.AissPaginator = (function($) {
 	 * Clear comparison stats from stat cards
 	 */
 	function clearCompareStats() {
+		newRequest('compareStats'); // Drops an answer still on its way.
 		$('.aiss-stat-compare').text('').removeClass('positive negative neutral');
 	}
 
@@ -564,6 +601,7 @@ window.AissPaginator = (function($) {
 	 * Clear comparison timeline data and re-render chart
 	 */
 	function clearCompareTimeline() {
+		newRequest('compareTimeline'); // Drops an answer still on its way.
 		compareTimelineData = null;
 	}
 
@@ -596,32 +634,41 @@ window.AissPaginator = (function($) {
 	 * Load timeline data (switches between per-platform and total modes)
 	 */
 	function loadTimeline() {
-		if (compareEnabled) {
+		var isLatest = newRequest('timeline');
+		var mode     = compareEnabled ? 'total' : 'platform';
+		var onData   = function(data) {
+			if (!isLatest()) {
+				return;
+			}
+			currentTimelineData = data;
+			currentTimelineMode = mode;
+			renderChart();
+		};
+
+		if ('total' === mode) {
 			// Total clicks for comparison mode (zero-filled for alignment).
-			currentTimelineMode = 'total';
-			apiRequest('timeline', { filled: 1 }, function(data) {
-				currentTimelineData = data;
-				renderChart();
-			});
+			apiRequest('timeline', { filled: 1 }, onData);
 		} else {
 			// Per-platform breakdown for normal mode.
-			currentTimelineMode = 'platform';
-			apiRequest('timeline-by-platform', {}, function(data) {
-				currentTimelineData = data;
-				renderChart();
-			});
+			apiRequest('timeline-by-platform', {}, onData);
 		}
 	}
 
 	/**
 	 * Render chart based on current mode and data
+	 *
+	 * Only with data of the mode the chart is in (2.10.0): right after ticking
+	 * or unticking "Compare to", the data held is still that of the other mode
+	 * until its own answer arrives, and the chart keeps what it shows.
 	 */
 	function renderChart() {
-		if (!currentTimelineData) {
+		var mode = compareEnabled ? 'total' : 'platform';
+
+		if (!currentTimelineData || currentTimelineMode !== mode) {
 			return;
 		}
 
-		if (compareEnabled && currentTimelineMode === 'total') {
+		if ('total' === mode) {
 			renderTimelineChartComparison(currentTimelineData, compareTimelineData);
 		} else {
 			renderTimelineChartByPlatform(currentTimelineData);
@@ -803,14 +850,19 @@ window.AissPaginator = (function($) {
 		var labels = data.map(function(item) { return item.date; });
 		var values = data.map(function(item) { return parseInt(item.click_count, 10); });
 
-		var brandColor = getComputedStyle(document.documentElement)
-			.getPropertyValue('--aiss-brand').trim() || '#7224D1';
+		// Brand colours (2.10.0): ink line over a yellow area, as yellow on
+		// white is too faint for a line. Both come from admin-styles.css.
+		var rootStyle  = getComputedStyle(document.documentElement);
+		var brandColor = rootStyle.getPropertyValue('--aiss-brand').trim() || '#FFD93B';
+		var brandInk   = rootStyle.getPropertyValue('--aiss-brand-ink').trim() || '#111216';
 
 		var datasets = [{
 			label:           aissAdminData.strings.currentPeriod || 'Current period',
 			data:            values,
-			borderColor:     brandColor,
-			backgroundColor: brandColor + '1A', // ~10% opacity
+			borderColor:     brandInk,
+			backgroundColor: brandColor + '8C', // ~55% opacity
+			pointBackgroundColor: brandColor,
+			pointBorderColor:     brandInk,
 			borderWidth:     2,
 			fill:            true,
 			tension:         0.3,
@@ -1002,7 +1054,11 @@ window.AissPaginator = (function($) {
 		var $tbody = $('#aiss-platforms-table tbody');
 		$tbody.html('<tr class="aiss-no-data"><td colspan="3" class="aiss-loading">' + (aissAdminData.strings.loading || 'Loading...') + '</td></tr>');
 
+		var isLatest = newRequest('platforms');
 		apiRequest('platforms', { limit: 500, offset: 0 }, function(response) {
+			if (!isLatest()) {
+				return;
+			}
 			var data = response.items || [];
 
 			if (data.length === 0) {
@@ -1161,7 +1217,11 @@ window.AissPaginator = (function($) {
 		var $tbody = $('#aiss-content-table tbody');
 		$tbody.html('<tr class="aiss-no-data"><td colspan="' + colCount + '" class="aiss-loading">' + (aissAdminData.strings.loading || 'Loading...') + '</td></tr>');
 
+		var isLatest = newRequest('content');
 		apiRequest('content', { limit: 500, offset: 0 }, function(response) {
+			if (!isLatest()) {
+				return;
+			}
 			var data = response.items || [];
 			vigiaActive = response.vigia_active || false;
 			var crawlData = response.crawl_data || {};
@@ -1290,7 +1350,7 @@ window.AissPaginator = (function($) {
 				var endDate   = response.end_date || '';
 
 				var siteName = aissAdminData.siteName || '';
-				var csvTitle = siteName + ' - AI Summaries & Share Buttons Analytics - ' + startDate + ' to ' + endDate;
+				var csvTitle = siteName + ' - SummarIA Analytics - ' + startDate + ' to ' + endDate;
 				var csvLines = [];
 				csvLines.push(csvEscapeField(csvTitle));
 				csvLines.push('');

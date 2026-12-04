@@ -77,7 +77,7 @@ class AyudaWP_AISS_Abilities {
 		wp_register_ability_category(
 			self::CATEGORY,
 			array(
-				'label'       => __( 'AI Summaries & Share Buttons', 'ai-share-summarize' ),
+				'label'       => 'SummarIA',
 				'description' => __( 'Read and write the AI summaries of posts, and read the clicks on the share buttons.', 'ai-share-summarize' ),
 			)
 		);

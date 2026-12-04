@@ -40,7 +40,7 @@ class AyudaWP_AISS_Dashboard_Widget {
 
 		wp_add_dashboard_widget(
 			'aiss_dashboard_widget',
-			__( 'AI Summaries & Share Buttons - Click Analytics', 'ai-share-summarize' ),
+			__( 'SummarIA - Click Analytics', 'ai-share-summarize' ),
 			array( __CLASS__, 'ayudawp_render_widget' )
 		);
 	}
@@ -135,7 +135,7 @@ class AyudaWP_AISS_Dashboard_Widget {
 
 			<p class="aiss-widget-footer">
 				<?php // Bug #1 fix: correct menu slug for the analytics page. ?>
-				<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ai-share-summarize&tab=analytics' ) ); ?>">
+				<a href="<?php echo esc_url( ayudawp_aiss_admin_url( 'analytics' ) ); ?>">
 					<?php echo esc_html__( 'View full analytics', 'ai-share-summarize' ); ?> &rarr;
 				</a>
 			</p>

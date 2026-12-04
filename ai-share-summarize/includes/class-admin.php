@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin functionality for AI Summaries & Share Buttons plugin
+ * Admin functionality for SummarIA plugin
  *
  * @package AiShareSummarize
  * @since 1.2.0
@@ -22,6 +22,8 @@ class AyudaWP_AISS_Admin {
 	public function __construct() {
 		add_action( 'admin_enqueue_scripts', array( $this, 'ayudawp_admin_enqueue_scripts' ) );
 		add_action( 'admin_menu', array( $this, 'ayudawp_add_admin_menu' ) );
+		add_action( 'admin_menu', array( $this, 'ayudawp_redirect_old_address' ) );
+		add_filter( 'submenu_file', array( $this, 'ayudawp_highlight_submenu' ), 10, 2 );
 		add_action( 'admin_init', array( $this, 'ayudawp_admin_init' ) );
 		add_action( 'admin_notices', array( $this, 'ayudawp_activation_notice' ) );
 		add_action( 'wp_ajax_ayudawp_dismiss_activation_notice', array( $this, 'ayudawp_dismiss_activation_notice' ) );
@@ -49,7 +51,8 @@ class AyudaWP_AISS_Admin {
 			return;
 		}
 
-		if ( 'settings_page_ai-share-summarize' !== $hook ) {
+		// Its own top-level menu since 2.10.0 (until 2.9.0, settings_page_…).
+		if ( 'toplevel_page_ai-share-summarize' !== $hook ) {
 			return;
 		}
 
@@ -154,7 +157,7 @@ class AyudaWP_AISS_Admin {
 		' );
 
 		// Determine active tab.
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'analytics'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which settings tab to paint, not acting on anything; the value is only compared against a fixed list of tab slugs.
+		$tab = $this->ayudawp_current_tab();
 
 		// Settings + AI Summary tabs: both have custom-color pickers; only
 		// the buttons tab has the drag-and-drop ordering lists.
@@ -293,11 +296,11 @@ class AyudaWP_AISS_Admin {
 	 */
 	public function ayudawp_add_settings_link( $links ) {
 		// Add Analytics link.
-		$analytics_link = '<a href="' . esc_url( admin_url( 'options-general.php?page=ai-share-summarize&tab=analytics' ) ) . '">' . esc_html__( 'Analytics', 'ai-share-summarize' ) . '</a>';
+		$analytics_link = '<a href="' . esc_url( ayudawp_aiss_admin_url( 'analytics' ) ) . '">' . esc_html__( 'Analytics', 'ai-share-summarize' ) . '</a>';
 		array_unshift( $links, $analytics_link );
 
 		// Add Settings link (appears first / leftmost).
-		$settings_link = '<a href="' . esc_url( admin_url( 'options-general.php?page=ai-share-summarize&tab=settings' ) ) . '">' . esc_html__( 'Settings', 'ai-share-summarize' ) . '</a>';
+		$settings_link = '<a href="' . esc_url( ayudawp_aiss_admin_url( 'settings' ) ) . '">' . esc_html__( 'Settings', 'ai-share-summarize' ) . '</a>';
 		array_unshift( $links, $settings_link );
 
 		return $links;
@@ -315,9 +318,9 @@ class AyudaWP_AISS_Admin {
 			?>
 			<div class="notice notice-success is-dismissible" data-notice="ayudawp-aiss-activation">
 				<p>
-					<strong><?php esc_html_e( 'AI Summaries & Share Buttons is active!', 'ai-share-summarize' ); ?></strong>
+					<strong><?php esc_html_e( 'SummarIA is active!', 'ai-share-summarize' ); ?></strong>
 					<?php esc_html_e( 'You can now start getting traffic from the main social networks and artificial intelligences!', 'ai-share-summarize' ); ?>
-					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ai-share-summarize' ) ); ?>" class="button button-primary" style="margin-left: 10px;">
+					<a href="<?php echo esc_url( ayudawp_aiss_admin_url() ); ?>" class="button button-primary" style="margin-left: 10px;">
 						<?php esc_html_e( 'Go to settings page', 'ai-share-summarize' ); ?>
 					</a>
 				</p>
@@ -351,16 +354,143 @@ class AyudaWP_AISS_Admin {
 	}
 
 	/**
+	 * The three screens and the label of each, by tab slug (2.10.0).
+	 *
+	 * The buttons tab keeps the legacy 'settings' slug so bookmarked and
+	 * external links don't break; only its visible label says "Share Buttons".
+	 *
+	 * @return array<string,string>
+	 */
+	private function ayudawp_tabs() {
+		return array(
+			'analytics'  => esc_html__( 'Analytics', 'ai-share-summarize' ),
+			'settings'   => esc_html__( 'Share Buttons', 'ai-share-summarize' ),
+			'ai-summary' => esc_html__( 'AI Summary', 'ai-share-summarize' ),
+		);
+	}
+
+	/**
+	 * Tab being shown, one of the slugs of ayudawp_tabs(); 'analytics' by default.
+	 *
+	 * @return string
+	 */
+	private function ayudawp_current_tab() {
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'analytics'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which tab to paint, not acting on anything; the value is only compared against the fixed list of ayudawp_tabs().
+
+		return array_key_exists( $tab, $this->ayudawp_tabs() ) ? $tab : 'analytics';
+	}
+
+	/**
 	 * Add admin menu
+	 *
+	 * Since 2.10.0 (roadmap entry 66) the plugin has its own top-level menu,
+	 * "SummarIA", with one submenu per tab, instead of an entry under Settings.
+	 * The same convention as Visibility (native-aeo-pack/trunk/includes/
+	 * class-admin-page.php, register_menu()): position 999, at the bottom like
+	 * the rest of the family, and every submenu points to the same page with
+	 * `&tab=…`. Those submenus need the callback too: WordPress only turns a
+	 * submenu slug into admin.php?page=<slug> when the slug has a page hook,
+	 * and without one it prints the slug as it is (wp-admin/menu-header.php:
+	 * 252-277 in 7.1.5). The live request is always page=ai-share-summarize,
+	 * so the callback of the `&tab=…` hooks never runs.
 	 */
 	public function ayudawp_add_admin_menu() {
-		add_options_page(
-			esc_html__( 'AI Summaries & Share Buttons', 'ai-share-summarize' ),
-			esc_html__( 'AI Summaries & Share Buttons', 'ai-share-summarize' ),
+		$hook = add_menu_page(
+			'SummarIA',
+			'SummarIA',
 			'manage_options',
 			'ai-share-summarize',
-			array( $this, 'ayudawp_admin_page' )
+			array( $this, 'ayudawp_admin_page' ),
+			$this->ayudawp_menu_icon(),
+			999
 		);
+
+		foreach ( $this->ayudawp_tabs() as $tab => $label ) {
+			add_submenu_page(
+				'ai-share-summarize',
+				'SummarIA',
+				$label,
+				'manage_options',
+				'analytics' === $tab ? 'ai-share-summarize' : 'ai-share-summarize&tab=' . $tab,
+				array( $this, 'ayudawp_admin_page' )
+			);
+		}
+
+		// The document <title> of each tab. WordPress takes it from the first
+		// submenu whose slug matches page=ai-share-summarize, so every tab would
+		// read the same.
+		add_action( 'load-' . $hook, array( $this, 'ayudawp_set_document_title' ) );
+	}
+
+	/**
+	 * Menu icon: the SummarIA mark (recursos/web/brand/svg/mark.svg) in one
+	 * colour, the letters cut out of the square (2.10.0).
+	 *
+	 * A data URI, so WordPress paints it in the colours of the admin scheme
+	 * (wp-includes/js/svg-painter.js); a file URL would stay in its own colour.
+	 *
+	 * @return string
+	 */
+	private function ayudawp_menu_icon() {
+		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="black" fill-rule="evenodd" d="'
+			. 'M112.6 0H399.4A112.6 112.6 0 0 1 512 112.6V399.4A112.6 112.6 0 0 1 399.4 512H112.6A112.6 112.6 0 0 1 0 399.4V112.6A112.6 112.6 0 0 1 112.6 0Z'
+			. 'M118.7 333.3V168.4H149.8V333.3Z'
+			. 'M167.2 333.3 210.5 168.4H264.7L308 333.3H276L267.1 297H208.2L199.2 333.3ZM215.5 268.2H259.8L239.7 187.9H235.5Z'
+			. 'M328.8 307.3H408.9V333.2H328.8Z'
+			. '"/></svg>';
+
+		return 'data:image/svg+xml;base64,' . base64_encode( $svg );
+	}
+
+	/**
+	 * Set the document <title> to the tab being shown (2.10.0).
+	 */
+	public function ayudawp_set_document_title() {
+		$tabs = $this->ayudawp_tabs();
+
+		$GLOBALS['title'] = 'SummarIA — ' . $tabs[ $this->ayudawp_current_tab() ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the admin title WordPress prints in <title>; set on our own screen only, from load-toplevel_page_ai-share-summarize.
+	}
+
+	/**
+	 * Light up the submenu of the tab being shown (2.10.0).
+	 *
+	 * WordPress matches a submenu by its slug, and ours carry `&tab=…`, so on
+	 * any tab it would light up the first one.
+	 *
+	 * @param string|null $submenu_file Submenu to light up.
+	 * @param string      $parent_file  Top-level menu being shown.
+	 * @return string|null
+	 */
+	public function ayudawp_highlight_submenu( $submenu_file, $parent_file ) {
+		if ( 'ai-share-summarize' !== $parent_file ) {
+			return $submenu_file;
+		}
+
+		$tab = $this->ayudawp_current_tab();
+
+		return 'analytics' === $tab ? 'ai-share-summarize' : 'ai-share-summarize&tab=' . $tab;
+	}
+
+	/**
+	 * Send the old address under Settings to the new one (2.10.0).
+	 *
+	 * Until 2.9.0 the screens lived at options-general.php?page=ai-share-summarize,
+	 * and that address is in bookmarks, tutorials and links from elsewhere. It
+	 * runs on admin_menu because that is the last hook before WordPress checks
+	 * whether the page may be opened under that parent and stops with "Sorry, you
+	 * are not allowed to access this page" (wp-admin/includes/menu.php:375-385
+	 * in 7.1.5; admin_init comes after it, wp-admin/admin.php:163 and :180).
+	 * Only the tab goes along, and only if it is one of ours.
+	 */
+	public function ayudawp_redirect_old_address() {
+		global $pagenow, $plugin_page;
+
+		if ( 'options-general.php' !== $pagenow || 'ai-share-summarize' !== $plugin_page ) {
+			return;
+		}
+
+		wp_safe_redirect( ayudawp_aiss_admin_url( $this->ayudawp_current_tab() ) );
+		exit;
 	}
 
 	/**
@@ -550,34 +680,28 @@ class AyudaWP_AISS_Admin {
 	 * Admin page content with tabs
 	 */
 	public function ayudawp_admin_page() {
-		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'analytics'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which settings tab to paint, not acting on anything; the value is only compared against a fixed list of tab slugs.
-		$page_url   = admin_url( 'options-general.php?page=ai-share-summarize' );
-
-		// Dynamic page title based on active tab. The buttons tab keeps the
-		// legacy 'settings' slug so bookmarked/external links don't break;
-		// only its visible label says "Share Buttons".
-		$page_title = 'AI Summaries & Share Buttons';
-		if ( 'analytics' === $active_tab ) {
-			$page_title .= ' — ' . esc_html__( 'Analytics', 'ai-share-summarize' );
-		} elseif ( 'ai-summary' === $active_tab ) {
-			$page_title .= ' — ' . esc_html__( 'AI Summary', 'ai-share-summarize' );
-		} elseif ( 'settings' === $active_tab ) {
-			$page_title .= ' — ' . esc_html__( 'Share Buttons', 'ai-share-summarize' );
-		}
+		$active_tab = $this->ayudawp_current_tab();
+		$tabs       = $this->ayudawp_tabs();
 		?>
 		<div class="wrap aiss-wrap">
-			<h1><span class="dashicons dashicons-format-status aiss-page-icon"></span> <?php echo esc_html( $page_title ); ?></h1>
+			<h1><img class="aiss-page-icon" src="<?php echo esc_url( AYUDAWP_AISS_PLUGIN_URL . 'assets/images/summaria-mark.svg' ); ?>" width="28" height="28" alt=""> <?php echo esc_html( 'SummarIA — ' . $tabs[ $active_tab ] ); ?></h1>
+
+			<?php
+			/*
+			 * "Settings saved" and the errors of the sanitizers. Under Settings,
+			 * WordPress printed them itself (wp-admin/options-head.php, which
+			 * admin-header.php only loads when the parent is options-general.php,
+			 * :323-325 in 7.1.5); in a menu of our own it is up to the page.
+			 */
+			settings_errors();
+			?>
 
 			<nav class="nav-tab-wrapper">
-			<a href="<?php echo esc_url( $page_url ); ?>" class="nav-tab <?php echo 'analytics' === $active_tab ? 'nav-tab-active' : ''; ?>">
-				<?php esc_html_e( 'Analytics', 'ai-share-summarize' ); ?>
-			</a>
-			<a href="<?php echo esc_url( add_query_arg( 'tab', 'settings', $page_url ) ); ?>" class="nav-tab <?php echo 'settings' === $active_tab ? 'nav-tab-active' : ''; ?>">
-				<?php esc_html_e( 'Share Buttons', 'ai-share-summarize' ); ?>
-			</a>
-			<a href="<?php echo esc_url( add_query_arg( 'tab', 'ai-summary', $page_url ) ); ?>" class="nav-tab <?php echo 'ai-summary' === $active_tab ? 'nav-tab-active' : ''; ?>">
-				<?php esc_html_e( 'AI Summary', 'ai-share-summarize' ); ?>
-			</a>
+			<?php foreach ( $tabs as $tab => $label ) : ?>
+				<a href="<?php echo esc_url( ayudawp_aiss_admin_url( $tab ) ); ?>" class="nav-tab <?php echo $tab === $active_tab ? 'nav-tab-active' : ''; ?>">
+					<?php echo esc_html( $label ); ?>
+				</a>
+			<?php endforeach; ?>
 			</nav>
 
 			<?php $this->ayudawp_render_visibility_promo(); ?>
@@ -670,7 +794,7 @@ class AyudaWP_AISS_Admin {
 	 *
 	 * Dedicated tab with its own option and Save button, so summary settings
 	 * save independently from the buttons/general form. Deep-linkable at
-	 * options-general.php?page=ai-share-summarize&tab=ai-summary (replaces
+	 * admin.php?page=ai-share-summarize&tab=ai-summary (replaces
 	 * the pre-2.3.0 #ayudawp-aiss-ai-summary in-page anchor).
 	 */
 	private function ayudawp_render_summary_tab() {
@@ -2255,7 +2379,7 @@ class AyudaWP_AISS_Admin {
 		if ( ayudawp_aiss_is_summary_active() && array() === ayudawp_aiss_get_summary_post_types() ) {
 			echo '<div style="margin:10px 0;padding:10px 14px;background:#fcf9e8;border-left:4px solid #dba617;">'
 				. '<p style="margin:0;"><strong>' . esc_html__( 'Automatic summaries are off for every content type.', 'ai-share-summarize' ) . '</strong> '
-				. esc_html__( 'No content type is selected in "Summaries by content type" below, so no summary will be generated or displayed automatically. Manual regeneration from the editor keeps working.', 'ai-share-summarize' )
+				. esc_html__( 'No content type is selected in "Content types and position" below, so no summary will be generated or displayed automatically. Manual regeneration from the editor keeps working.', 'ai-share-summarize' )
 				. '</p>'
 				. '</div>';
 		}
@@ -2306,7 +2430,7 @@ class AyudaWP_AISS_Admin {
 							. '<strong>' . esc_html__( 'Possible cause:', 'ai-share-summarize' ) . '</strong> '
 							. sprintf(
 								/* translators: %1$s/%2$s wrap a link to Tools > Connector Approvals. */
-								esc_html__( 'The canonical AI plugin is active. Its Connector Approval system can silently block calls from plugins it has not approved yet. Open %1$sTools > Connector Approvals%2$s and enable the toggle next to "AI Summaries & Share Buttons".', 'ai-share-summarize' ),
+								esc_html__( 'The canonical AI plugin is active. Its Connector Approval system can silently block calls from plugins it has not approved yet. Open %1$sTools > Connector Approvals%2$s and enable the toggle next to "SummarIA - AI Summaries & Share Buttons".', 'ai-share-summarize' ),
 								'<a href="' . esc_url( $approvals_url ) . '" target="_blank" rel="noopener">',
 								'</a>'
 							)
@@ -2331,7 +2455,7 @@ class AyudaWP_AISS_Admin {
 		echo '</div>';
 
 		echo '<p class="description">'
-			. esc_html__( 'Summaries are generated asynchronously when a post is published or updated, on the post types selected in "Summaries by content type" below. This tab saves independently from the share buttons settings.', 'ai-share-summarize' )
+			. esc_html__( 'Summaries are generated asynchronously when a post is published or updated, on the post types selected in "Content types and position" below. This tab saves independently from the share buttons settings.', 'ai-share-summarize' )
 			. '</p>';
 	}
 

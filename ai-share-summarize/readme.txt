@@ -1,9 +1,9 @@
-=== AI Summaries & Share Buttons ===
+=== SummarIA - AI Summaries & Share Buttons ===
 Contributors: fernandot,ayudawp
 Tags: claude, chatgpt, social share, ai, perplexity
 Requires at least: 6.1
-Tested up to: 7.1
-Stable tag: 2.9.0
+Tested up to: 7.2
+Stable tag: 2.10.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -12,7 +12,7 @@ Inline AI summary on every post + one-click sharing to social networks and 11 AI
 
 == Description ==
 
-**AI Summaries & Share Buttons** turns every post into an AI-aware destination. It generates an **inline AI summary** readers can expand next to the share buttons, and offers one-click sharing to every major social network and the leading AI assistants.
+**SummarIA - AI Summaries & Share Buttons** turns every post into an AI-aware destination. It generates an **inline AI summary** readers can expand next to the share buttons, and offers one-click sharing to every major social network and the leading AI assistants.
 
 Among the **first plugins to integrate the native WordPress 7.0 AI Connectors API**: configure your AI provider once in **Settings > Connectors** (OpenAI, Anthropic, Google) and the plugin reuses those credentials — no API keys to manage, no extra accounts.
 
@@ -58,26 +58,26 @@ Among the **first plugins to integrate the native WordPress 7.0 AI Connectors AP
 
 = Automatic installation =
 
-1. Go to Plugins > Add New in your WordPress admin
-2. Search for "AI Summaries & Share Buttons"
+1. Go to Plugins > Add Plugin in your WordPress admin
+2. Search for "SummarIA"
 3. Click "Install Now" and then "Activate"
-4. Go to Settings > AI Summaries & Share Buttons to configure
+4. Go to the SummarIA menu in the admin sidebar to configure
 
 = Manual installation =
 
 1. Download the plugin ZIP file
-2. Go to Plugins > Add New > Upload Plugin
+2. Go to Plugins > Add Plugin > Upload Plugin
 3. Select the ZIP file and click "Install Now"
 4. Activate the plugin
-5. Configure in Settings > AI Summaries & Share Buttons
+5. Configure it in the SummarIA menu
 
 = Complete setup =
 
-1. **Go to Settings > AI Summaries & Share Buttons**
+1. **Go to the SummarIA menu** in the admin sidebar
 2. **Select the available buttons**: Choose which social networks and AIs your site offers
-3. **Configure automatic insertion**:
-   - Choose position: Before content, after, both, or disabled (shortcode only)
-   - Select content types: Posts, pages, products, or any Custom Post Type
+3. **Choose where the buttons appear**:
+   - Tick the content types: posts, pages, products, or any custom post type
+   - For each one, before the content, after it, or both. With nothing ticked, the buttons only appear through the shortcode
 4. **Configure SEO integration**: Enable/disable automatic exclusion of noindex content
 5. **Customize AI prompt**: Modify the default text if desired (excellent default included)
 6. **Configure title**: Change the text before buttons and choose heading style
@@ -121,11 +121,11 @@ Among the **first plugins to integrate the native WordPress 7.0 AI Connectors AP
 
 = Is this plugin completely free? =
 
-Yes, AI Summaries & Share Buttons is 100% free with all features included, including support for all social networks, AI platforms, and the full analytics dashboard with CSV export.
+Yes, SummarIA is 100% free with all features included, including support for all social networks, AI platforms, and the full analytics dashboard with CSV export.
 
 = How does the inline AI summary work? =
 
-When you publish or update a post, the plugin generates a short summary asynchronously (in a background WP-Cron event, to avoid blocking the editor save). The summary then appears inline next to the share buttons, inside a collapsible block. Visitors can expand it without leaving the page. You can disable the feature globally in **Settings > AI Summaries & Share Buttons > AI Summary**, choose where the summary is placed (before or after the buttons, or before or after the content), and override or edit the text per post from the editor sidebar.
+When you publish or update a post, the plugin generates a short summary asynchronously (in a background WP-Cron event, to avoid blocking the editor save). The summary then appears inline next to the share buttons, inside a collapsible block. Visitors can expand it without leaving the page. You can disable the feature globally in **SummarIA > AI Summary**, choose where the summary is placed (before or after the buttons, or before or after the content), and override or edit the text per post from the editor sidebar.
 
 = Why does a short post have no summary? =
 
@@ -139,7 +139,7 @@ A post needs at least 50 words of text. Images, embeds, captions and tables do n
 
 = Can I add my own content or ads inside the summary box? =
 
-Yes, in **Settings > AI Summaries & Share Buttons > AI Summary**, under Custom content inside the box.
+Yes, in **SummarIA > AI Summary**, under Custom content inside the box.
 
 * Anything fits: text, HTML or scripts, such as an ad, a newsletter form, a map or a notice.
 * It goes below the summary, on the post itself, and only loads when a reader opens the box.
@@ -150,7 +150,7 @@ Yes, in **Settings > AI Summaries & Share Buttons > AI Summary**, under Custom c
 
 = How do I choose the AI generation mode and model? =
 
-The **AI Summary generation** setting is a single selector with four modes: *AI with extractive fallback* (recommended), *AI only*, *Extractive only* (never contacts a provider), and *Disabled*. The **AI model** selector lists the models your configured providers expose; leave it on *Automatic* to let the plugin pick a fast, cost-effective model per provider instead of the newest, most expensive flagship.
+The **How summaries are generated** setting is a single selector with four modes: *AI with extractive fallback* (recommended), *AI only*, *Extractive only* (never contacts a provider), and *Disabled*. The **AI model** selector lists the models your configured providers expose; leave it on *Automatic* to let the plugin pick a fast, cost-effective model per provider instead of the newest, most expensive flagship.
 
 = Where do I configure API keys for the AI summary? =
 
@@ -170,11 +170,11 @@ Only when the WP AI Client integration is active. In that case, the post content
 
 = AI generation worked before, now everything falls back to "Basic summary". What changed? =
 
-If you have the canonical **AI** plugin from wordpress.org installed, go to **Tools > Connector Approvals** and make sure the toggle next to "AI Summaries & Share Buttons" is enabled for your provider. That plugin's approval system intercepts outbound AI requests and silently blocks any plugin it hasn't approved yet. When this is the likely cause, the plugin's settings page surfaces a direct link to the approvals screen alongside the standard error message.
+If you have the canonical **AI** plugin from wordpress.org installed, go to **Tools > Connector Approvals** and make sure the toggle next to "SummarIA - AI Summaries & Share Buttons" is enabled for your provider. That plugin's approval system intercepts outbound AI requests and silently blocks any plugin it hasn't approved yet. When this is the likely cause, the plugin's settings page surfaces a direct link to the approvals screen alongside the standard error message.
 
 = How does the analytics dashboard work? =
 
-The analytics dashboard tracks every button click on your site, showing you which platforms are most popular and which content gets the most engagement. You can filter by date range (7 to 365 days or custom dates), compare with a previous period, the same period last year, or custom dates, and view data in timeline charts, platform tables, and content performance tables. In the platforms table, the click count of each button opens the posts it was clicked from. Stat cards show percentage changes when comparison is active. You can download data as CSV files from the export dropdown. A dashboard widget provides a quick 7-day summary right on your WordPress admin homepage.
+The analytics dashboard tracks every button click on your site, showing you which platforms are most popular and which content gets the most engagement. You can filter by date range (today, the last 7 days up to a year, all time, or custom dates), compare with a previous period, the same period last year, or custom dates, and view data in timeline charts, platform tables, and content performance tables. In the platforms table, the click count of each button opens the posts it was clicked from. Stat cards show percentage changes when comparison is active. You can download data as CSV files from the export dropdown. A dashboard widget provides a quick 7-day summary right on your WordPress admin homepage.
 
 = How do I export analytics data? =
 
@@ -182,7 +182,7 @@ In the Analytics tab, use the date filter to select the period you want, then cl
 
 = What is VigIA and how does the integration work? =
 
-[VigIA](https://wordpress.org/plugins/vigia/) is a free WordPress plugin by AyudaWP that monitors AI crawler visits to your site — tracking bots like GPTBot (ChatGPT), ClaudeBot, PerplexityBot and 50+ more. When VigIA is active alongside AI Summaries & Share Buttons, the analytics dashboard shows an additional panel where you can cross-reference your share button clicks with AI crawler activity. This lets you see, for example, whether a spike in Claude clicks correlates with increased ClaudeBot crawling of that content. You can install VigIA directly from the plugin screen.
+[VigIA](https://wordpress.org/plugins/vigia/) is a free WordPress plugin by AyudaWP that monitors AI crawler visits to your site — tracking bots like GPTBot (ChatGPT), ClaudeBot, PerplexityBot and 50+ more. When VigIA is active alongside SummarIA, the analytics dashboard shows an additional panel where you can cross-reference your share button clicks with AI crawler activity. This lets you see, for example, whether a spike in Claude clicks correlates with increased ClaudeBot crawling of that content. You can install VigIA directly from the plugin screen.
 
 = Will it slow down my website? =
 
@@ -190,11 +190,11 @@ No. The plugin is ultra-optimized with a modular structure and lightweight SVG i
 
 = How do I hide buttons on specific pages? =
 
-Edit the post or page where you want to hide buttons, find the "AI Summaries & Share Buttons" meta box in the sidebar, and check "Hide share buttons on this content". The AI summary has its own independent checkbox ("Hide AI summary on this content"), so you can hide either feature — or both — on any post. This works with both the classic editor and the block editor.
+Edit the post or page where you want to hide buttons, find the "SummarIA" box in the sidebar, and check "Hide share buttons on this content". The AI summary has its own independent checkbox ("Hide AI summary on this content"), so you can hide either feature — or both — on any post. This works with both the classic editor and the block editor.
 
 = Can I automatically hide buttons on noindex content? =
 
-Yes! The plugin integrates with major SEO plugins (Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, Visibility). Enable the "Exclude noindex content" option in settings to automatically hide buttons on content marked as noindex.
+Yes! The plugin integrates with major SEO plugins (Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, Visibility, NoIndexer). Enable the "Exclude noindex content" option in settings to automatically hide buttons on content marked as noindex.
 
 = What's the difference between Google AI and Gemini buttons? =
 
@@ -251,13 +251,12 @@ Yes, you can:
 
 = How does automatic insertion work? =
 
-You have complete control:
-- **Before content**: Buttons appear before the post text
-- **After content**: Buttons appear after the post text  
-- **Both positions**: Buttons in both locations
-- **Disabled**: Use only shortcode `[ayudawp_share_buttons]`
+In **SummarIA > Share Buttons**, under Where they appear, tick the content types that get buttons and choose where they go on each one:
+- **Before the content**
+- **After the content**
+- **Before and after**
 
-Plus, you choose exactly which content types display buttons.
+With nothing ticked, the buttons only appear where you place the `[ayudawp_share_buttons]` shortcode.
 
 = Can I control which content types show buttons? =
 
@@ -268,11 +267,12 @@ Absolutely. You can select from all post types registered in your WordPress:
 
 = How do I customize the AI prompt? =
 
-In Settings > AI Summaries & Share Buttons you'll find:
-- **Default prompt**: Pre-optimized for best results with citation
-- **Custom text field**: Add personalized text to all AI prompts
-- **X handle**: Configure automatic mentions in social shares
-- The plugin automatically adds your content URL as source
+In **SummarIA > Share Buttons**, under What is sent to the AI assistants, you'll find:
+- **Prompt**: what the AI is asked to do with your post, pre-optimized for citation
+- **Extra text**: added after the prompt in every AI button, before the link to your post
+- The plugin automatically adds your post URL as the source
+
+The X account to mention in shares to X is under Accounts and advanced.
 
 = What happens if an AI changes its URL? =
 
@@ -302,7 +302,7 @@ LINE is extremely popular in Asian markets (Japan, Taiwan, Thailand). The plugin
 
 Google AI Mode has a default behavior of responding in English regardless of browser or site language. To get responses in your preferred language, add a custom instruction in the plugin settings.
 
-Go to Settings > AI Summaries & Share Buttons > "Custom text in prompts" and add:
+Go to **SummarIA > Share Buttons**, find **Extra text** under What is sent to the AI assistants, and add:
 `Deliver the response in Spanish` (or your preferred language)
 
 This instruction will be added to all AI prompts, ensuring responses match your language preference.
@@ -390,11 +390,11 @@ Yes, it's compatible with:
 
 = Can I disable automatic insertion completely? =
 
-Yes, set automatic insertion to "Disabled" in settings and use only the shortcode `[ayudawp_share_buttons]` where you want buttons to appear.
+Yes. Under Where they appear, untick every content type and place the `[ayudawp_share_buttons]` shortcode where you want buttons to appear.
 
 = What happens to my settings when I uninstall the plugin? =
 
-By default, your settings are preserved even after uninstalling. However, you can enable the "Delete all plugin data when plugin is deleted" option in the Data cleanup section if you want automatic cleanup. This will also delete all analytics data stored in the database.
+By default, your settings are preserved even after uninstalling. However, you can tick "Also delete everything when the plugin is uninstalled" under Analytics data, in **SummarIA > Share Buttons**, if you want automatic cleanup. This also deletes all analytics data stored in the database.
 
 = Which SEO plugins are compatible? =
 
@@ -405,6 +405,7 @@ The plugin detects and integrates with:
 - SEOPress
 - The SEO Framework
 - Visibility
+- NoIndexer
 
 When enabled, buttons will automatically be hidden on content marked as noindex in any of these plugins. With Visibility, both the per-post noindex and its bulk per-content-type rules (with their per-post exceptions) are respected.
 
@@ -412,7 +413,7 @@ When enabled, buttons will automatically be hidden on content marked as noindex 
 
 Yes, through the WordPress Abilities API, which WordPress includes since 6.9 (older versions simply do not list them).
 
-* The plugin adds 11 abilities in the AI Summaries & Share Buttons category, named `ayudawp-aiss/...`.
+* The plugin adds 11 abilities in the SummarIA category, named `ayudawp-aiss/...`.
 * Seven read: a post's summary, posts without one, available buttons, click totals, top posts, top buttons and the clicks of one post.
 * Four write: generate, write or delete a summary, and hide the buttons or the summary on a post.
 * They show in the REST API under `wp-abilities/v1` and in any MCP server that reads abilities, such as the MCP Adapter.
@@ -445,7 +446,7 @@ If you do not configure any Connector, or your WordPress version is below 7.0, t
 
 = How to opt out =
 
-- Set **AI Summary generation** to *Disabled* in the **AI Summary** tab of the plugin settings.
+- Set **How summaries are generated** to *Disabled* in **SummarIA > AI Summary**.
 - Or choose *Extractive only* to keep summaries fully local — zero external requests, ever.
 - Or choose *AI only* while leaving no Connector configured — no requests will be sent, and summaries simply won't be generated.
 - The visitor-facing "Generate AI summary" button is off by default; if enabled, you can additionally restrict it to the extractive PHP path so visitor clicks never reach an external provider.
@@ -470,27 +471,22 @@ The social and AI sharing buttons render as `<a>` / `<button>` elements that ope
 
 == Changelog ==
 
-= 2.9.0 =
-AI agents can read and write summaries and read click stats through 11 abilities. The summary can go after the content, and the floating bar follows its settings in more themes (custom CSS for its classes needs the new names). The old location settings from before 2.5.0 are removed.
+= 2.10.0 =
+SummarIA is the new name, with its own menu in the admin sidebar instead of an entry under Settings (old links still work). Tested with WordPress 7.2, with fixes for the floating bar and the Analytics screen.
 
-* New: 11 abilities for AI agents and automation tools, registered in the WordPress Abilities API under the AI Summaries & Share Buttons category. Seven read: the summary of a post and its state (`get-summary`), the posts of a content type that still have no summary (`get-summary-coverage`), the available buttons (`list-platforms`), click totals against the previous period (`get-click-stats`), the most shared posts (`get-top-content`), the most clicked buttons (`get-top-platforms`) and the clicks of one post by button (`get-post-clicks`). Four write: generate a summary (`generate-summary`), write one by hand (`set-summary`), delete it (`delete-summary`) and hide the buttons or the summary on a post (`set-post-exclusion`). They need WordPress 6.9 or later and show in the REST API under `wp-abilities/v1` and in any MCP server that reads abilities.
-* New: Each ability asks for the same permission as the screen that does the same thing: permission to edit the post for everything about one post, and permission to manage options for the figures of the whole site. Generating with AI spends credit like the Regenerate button in the editor, never replaces a summary written by hand unless asked to, and waits while another generation of the same post is running. A summary can only be written on content types where summaries are enabled. To turn off the four abilities that write, return false from the `ayudawp_aiss_can_write_via_abilities` filter.
-* New: An After the content position for the AI summary. The summary goes right after the post, ahead of any buttons that follow it, with or without buttons in the content, so it keeps its place where only the floating bar is shown. Before and after the buttons still move it to the start of the content where the buttons are not shown. Going back to an earlier version shows the summary before the buttons until this position is chosen again.
-* New: Until Visibility is active, the three tabs of the settings screen suggest it at the top, with the same notice VigIA uses. Visibility is our lightweight SEO plugin that helps search engines and AI assistants read and cite your content. This suggestion and the VigIA one on the Analytics tab show only to users who can install plugins, and on a multisite network only on the main site, where the plugin details can open.
-* Improved: For developers, the `ayudawp_aiss_summary_generated` action also fires when a summary is written by hand through the abilities, with `manual` as the provider, and when one is deleted, with an empty provider, so page caches that listen to it are purged.
-* Improved: The AI Summary tab warns when the saved custom content has characters that are not valid UTF-8. That content showed as an empty field, so saving the tab erased it, and it reached the site with question marks or not at all.
-* Fix: The floating bar stays pinned to the screen in themes, page builders and page-transition scripts that wrap the footer in a container with a transform, a filter or a perspective. There the bar ignored the chosen position and sat wherever that container ended, usually at the bottom of the page.
-* Fix: When the floating bar shows only while scrolling down, it now appears in themes that scroll the page inside a container of their own, and stays in sight on pages that do not let the window scroll. On phones, the address bar that shows and hides while scrolling no longer makes the bar appear and disappear on pages just long enough to hide it.
-* Fix: The floating bar follows its settings in themes that style generic class names of their own. In themes built on Foundation, whose `.is-visible` rule reached the bar, it showed on phones with Hide on mobile turned on. Its classes now start with `ayudawp-aiss-` (`hide-on-mobile`, `has-more`, `is-single` and `has-autohide`), it is hidden with `ayudawp-aiss-is-hidden` instead of shown with `is-visible`, and `js-autohide` is now `ayudawp-aiss-js-autohide`, so custom CSS written for the old names needs the new ones. Being hidden by a class, the bar can no longer stay hidden for good when an optimization plugin removes the CSS it does not see in use. The notice shown after copying a link uses `ayudawp-aiss-is-visible` instead of `is-visible`.
-* Fix: Next to the share buttons, WordPress corrected the spelling of its own name inside the custom content of the summary box (a lowercase p became a capital P), which could break a class name, a link or a script. The custom content now arrives exactly as written.
-* Fix: The three location settings that 2.5.0 replaced (where to display, content types and insertion position) are removed from the stored settings, and saving no longer keeps them. Going back to a version older than 2.5.0 now shows no automatic buttons until its settings are saved again. Going back to 2.5.0 or later is not affected.
+* New: The plugin is now called SummarIA - AI Summaries & Share Buttons. The editor panel and box, the dashboard widget, the category of its abilities, the activation notice and the analytics CSV files say SummarIA. In other languages, the sentences that carry the name show in English until their translations are updated. The screen titles carry the SummarIA mark, and the analytics cards, the click history chart and the dashboard widget use its yellow instead of purple.
+* New: SummarIA has its own menu in the admin sidebar, with Analytics, Share Buttons and AI Summary, instead of an entry under Settings. The old address under Settings, tab included, takes you to the new one, so bookmarks and links keep working, and each tab now has its own browser title. Who can open the screens has not changed. For developers, the screen ID is now `toplevel_page_ai-share-summarize` instead of `settings_page_ai-share-summarize`.
+* Improved: Tested with WordPress 7.2, including its changes to the Abilities API and the AI Client.
+* Fix: On pages without a doctype (quirks mode), the floating bar that shows only while scrolling down now hides and shows as it should. There it never hid.
+* Fix: When a page grows from short to long (content that opens, for example) with the window already scrolled down, the floating bar stays in sight. If a side panel had been scrolled last, the bar hid until the next scroll.
+* Fix: On the Analytics screen, the chart, the cards and the tables always show the period chosen last. Changing the period or ticking Compare to before the figures had loaded could leave an older answer on screen: the comparison chart repeated days, the cards and tables showed the previous period, and the comparison figures stayed after unticking Compare to.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/ai-share-summarize/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 2.9.0 =
-AI agents can read and write summaries and read click stats through 11 abilities. The summary can go after the content, and the floating bar follows its settings in more themes (custom CSS for its classes needs the new names). The old location settings from before 2.5.0 are removed.
+= 2.10.0 =
+SummarIA is the new name, with its own menu in the admin sidebar instead of an entry under Settings (old links still work). Tested with WordPress 7.2, with fixes for the floating bar and the Analytics screen.
 
 == Advanced Usage ==
 
@@ -517,10 +513,6 @@ The `[ayudawp_share_buttons]` shortcode accepts several parameters:
 **icon_style**: Icon corner style (for icons-only mode)
 - Example: `[ayudawp_share_buttons style="icons-only" icon_style="circular"]`
 - Options: circular, square
-
-**alignment**: Button alignment
-- Example: `[ayudawp_share_buttons alignment="center"]`
-- Options: left, center
 
 **show_title**: Show or hide the section title
 - Example: `[ayudawp_share_buttons show_title="false"]`

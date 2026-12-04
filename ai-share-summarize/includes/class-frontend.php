@@ -1,6 +1,6 @@
 <?php
 /**
- * Frontend functionality for AI Summaries & Share Buttons plugin
+ * Frontend functionality for SummarIA plugin
  *
  * Handles selective asset loading and button insertion.
  * CSS/JS only loads where buttons will actually display,

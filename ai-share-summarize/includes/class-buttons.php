@@ -1,6 +1,6 @@
 <?php
 /**
- * Buttons generation class for AI Summaries & Share Buttons plugin
+ * Buttons generation class for SummarIA plugin
  *
  * @package AiShareSummarize
  * @since 1.2.0

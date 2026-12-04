@@ -1,6 +1,6 @@
 <?php
 /**
- * Helper functions for AI Summaries & Share Buttons plugin
+ * Helper functions for SummarIA plugin
  *
  * @package AiShareSummarize
  * @since 1.2.0
@@ -3263,4 +3263,26 @@ function ayudawp_aiss_get_stopwords() {
 	);
 
 	return array_fill_keys( $words, 1 );
+}
+/**
+ * Address of the plugin's screens in the admin (2.10.0, roadmap entry 66).
+ *
+ * The screens left Settings for a top-level "SummarIA" menu, so they live at
+ * admin.php?page=ai-share-summarize now. The tab keeps its slug, as before:
+ * 'analytics' (the default), 'settings' for the share buttons and
+ * 'ai-summary'. Analytics goes without `&tab=`, the same address as its
+ * submenu. The old address under Settings still works, because
+ * AyudaWP_AISS_Admin::ayudawp_redirect_old_address() sends it here.
+ *
+ * @param string $tab Optional. Tab slug, one of the three above.
+ * @return string Unescaped URL.
+ */
+function ayudawp_aiss_admin_url( $tab = '' ) {
+	$url = admin_url( 'admin.php?page=ai-share-summarize' );
+
+	if ( in_array( $tab, array( 'settings', 'ai-summary' ), true ) ) {
+		$url = add_query_arg( 'tab', $tab, $url );
+	}
+
+	return $url;
 }

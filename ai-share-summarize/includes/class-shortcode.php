@@ -1,6 +1,6 @@
 <?php
 /**
- * Shortcode functionality for AI Summaries & Share Buttons plugin
+ * Shortcode functionality for SummarIA plugin
  *
  * @package AiShareSummarize
  * @since 1.2.0

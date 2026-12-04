@@ -1,7 +1,15 @@
-AI Summaries & Share Buttons — Full changelog
+SummarIA - AI Summaries & Share Buttons — Full changelog
 
 For each release, see the entries below. The latest version is always at the top.
 The current release notes also live in readme.txt under "== Changelog ==".
+
+= 2.10.0 =
+* New: The plugin is now called SummarIA - AI Summaries & Share Buttons. The editor panel and box, the dashboard widget, the category of its abilities, the activation notice and the analytics CSV files say SummarIA. In other languages, the sentences that carry the name show in English until their translations are updated. The screen titles carry the SummarIA mark, and the analytics cards, the click history chart and the dashboard widget use its yellow instead of purple.
+* New: SummarIA has its own menu in the admin sidebar, with Analytics, Share Buttons and AI Summary, instead of an entry under Settings. The old address under Settings, tab included, takes you to the new one, so bookmarks and links keep working, and each tab now has its own browser title. Who can open the screens has not changed. For developers, the screen ID is now `toplevel_page_ai-share-summarize` instead of `settings_page_ai-share-summarize`.
+* Improved: Tested with WordPress 7.2, including its changes to the Abilities API and the AI Client.
+* Fix: On pages without a doctype (quirks mode), the floating bar that shows only while scrolling down now hides and shows as it should. There it never hid.
+* Fix: When a page grows from short to long (content that opens, for example) with the window already scrolled down, the floating bar stays in sight. If a side panel had been scrolled last, the bar hid until the next scroll.
+* Fix: On the Analytics screen, the chart, the cards and the tables always show the period chosen last. Changing the period or ticking Compare to before the figures had loaded could leave an older answer on screen: the comparison chart repeated days, the cards and tables showed the previous period, and the comparison figures stayed after unticking Compare to.
 
 = 2.9.0 =
 * New: 11 abilities for AI agents and automation tools, registered in the WordPress Abilities API under the AI Summaries & Share Buttons category. Seven read: the summary of a post and its state (`get-summary`), the posts of a content type that still have no summary (`get-summary-coverage`), the available buttons (`list-platforms`), click totals against the previous period (`get-click-stats`), the most shared posts (`get-top-content`), the most clicked buttons (`get-top-platforms`) and the clicks of one post by button (`get-post-clicks`). Four write: generate a summary (`generate-summary`), write one by hand (`set-summary`), delete it (`delete-summary`) and hide the buttons or the summary on a post (`set-post-exclusion`). They need WordPress 6.9 or later and show in the REST API under `wp-abilities/v1` and in any MCP server that reads abilities.
