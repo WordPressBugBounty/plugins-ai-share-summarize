@@ -637,7 +637,7 @@ class AyudaWP_AISS_Rest_API {
 	 *
 	 * Opens the row of a platform in the analytics screen: which posts its
 	 * clicks came from and how many, in the selected date range. For the
-	 * Google preferred source button it says from which post readers add the
+	 * Google favorites button it says from which post readers add the
 	 * site, which Google does not report anywhere.
 	 *
 	 * @since 2.6.0

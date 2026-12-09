@@ -1325,12 +1325,12 @@ class AyudaWP_AISS_AI_Summary {
 							<?php if ( $bullets_mode ) : ?>
 								<ul class="ayudawp-aiss-summary-list">
 									<?php foreach ( $items as $item ) : ?>
-										<li><?php echo esc_html( $item ); ?></li>
+										<li><?php echo esc_html( ayudawp_aiss_inert_brackets( $item ) ); ?></li>
 									<?php endforeach; ?>
 								</ul>
 							<?php else : ?>
 								<?php foreach ( $items as $item ) : ?>
-									<p><?php echo esc_html( $item ); ?></p>
+									<p><?php echo esc_html( ayudawp_aiss_inert_brackets( $item ) ); ?></p>
 								<?php endforeach; ?>
 							<?php endif; ?>
 						</div>

@@ -922,8 +922,8 @@ class AyudaWP_AISS_Admin {
 
 		echo '<p class="description aiss-note">';
 		$this->ayudawp_render_note_dot( 'google_preferred' );
-		echo '<span><strong>' . esc_html__( 'Google preferred source', 'ai-share-summarize' ) . '</strong> '
-			. esc_html__( 'takes readers to the Google tool that marks your site as a preferred source.', 'ai-share-summarize' ) . ' ';
+		echo '<span><strong>' . esc_html__( 'Google favorites', 'ai-share-summarize' ) . '</strong> '
+			. esc_html__( 'takes readers to the Google tool that adds your site to their favorites.', 'ai-share-summarize' ) . ' ';
 
 		$google_domain = ayudawp_aiss_get_google_preferred_domain();
 		if ( '' === $google_domain ) {
@@ -1070,8 +1070,8 @@ class AyudaWP_AISS_Admin {
 
 			if ( 'social' === $group ) {
 				$google_notes = array(
-					'section' => __( 'Google preferred source goes in a section of its own, at the end of the block, whatever its place here.', 'ai-share-summarize' ),
-					'outside' => __( 'Google preferred source goes outside the block, only where you place its shortcode.', 'ai-share-summarize' ),
+					'section' => __( 'Google favorites goes in a section of its own, at the end of the block, whatever its place here.', 'ai-share-summarize' ),
+					'outside' => __( 'Google favorites goes outside the block, only where you place its shortcode.', 'ai-share-summarize' ),
 				);
 				foreach ( $google_notes as $place => $note ) {
 					echo '<p class="description aiss-google-order-note" data-placement="' . esc_attr( $place ) . '"'

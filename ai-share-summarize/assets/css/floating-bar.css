@@ -89,13 +89,11 @@
 /*
  * With a "More" panel the side bar holds at most six buttons, so it no longer
  * needs its own scroll, and the scroll would clip the panel that opens beside
- * it (v2.8.0). The bare .has-more is what pages cached before 2.9.0 still
- * carry (see "Auto-hide" for why the classes were renamed); out in 2.10.0.
+ * it (v2.8.0). Prefixed since 2.9.0 (see "Auto-hide" for why the classes
+ * were renamed); the bare names it kept for cached pages went in 2.10.1.
  */
 .ayudawp-aiss-floating--left.ayudawp-aiss-has-more,
-.ayudawp-aiss-floating--right.ayudawp-aiss-has-more,
-.ayudawp-aiss-floating--left.has-more,
-.ayudawp-aiss-floating--right.has-more {
+.ayudawp-aiss-floating--right.ayudawp-aiss-has-more {
 	max-height: none;
 	overflow: visible;
 }
@@ -153,7 +151,7 @@
 	transition: transform 0.2s ease;
 }
 
-.ayudawp-aiss-bar-more:not(.ayudawp-aiss-is-single):not(.is-single)[open] > .ayudawp-aiss-bar-more-btn svg {
+.ayudawp-aiss-bar-more:not(.ayudawp-aiss-is-single)[open] > .ayudawp-aiss-bar-more-btn svg {
 	transform: rotate(45deg);
 }
 
@@ -161,15 +159,12 @@
  * "A single Share button" (v2.8.0): the toggle is the only thing in sight, so
  * it looks like a button and not like the dashed "+" that hangs off a row of
  * buttons; it shows the share icon and stays still when the panel opens.
- * The bare .is-single, as .has-more above, only for pages cached before 2.9.0.
  */
-.ayudawp-share-buttons.icons-only.ayudawp-aiss-bar .ayudawp-aiss-bar-more.ayudawp-aiss-is-single > .ayudawp-share-btn.ayudawp-aiss-bar-more-btn,
-.ayudawp-share-buttons.icons-only.ayudawp-aiss-bar .ayudawp-aiss-bar-more.is-single > .ayudawp-share-btn.ayudawp-aiss-bar-more-btn {
+.ayudawp-share-buttons.icons-only.ayudawp-aiss-bar .ayudawp-aiss-bar-more.ayudawp-aiss-is-single > .ayudawp-share-btn.ayudawp-aiss-bar-more-btn {
 	border-style: solid;
 }
 
-.ayudawp-aiss-bar-more.ayudawp-aiss-is-single > .ayudawp-aiss-bar-more-btn .ayudawp-icon-wrapper,
-.ayudawp-aiss-bar-more.is-single > .ayudawp-aiss-bar-more-btn .ayudawp-icon-wrapper {
+.ayudawp-aiss-bar-more.ayudawp-aiss-is-single > .ayudawp-aiss-bar-more-btn .ayudawp-icon-wrapper {
 	display: inline-flex;
 }
 
@@ -330,11 +325,9 @@
 
 	/*
 	 * "Hide on mobile" is a choice made in the settings, so nothing else
-	 * decides it (2.9.0). The bare .hide-on-mobile only for pages cached
-	 * before 2.9.0.
+	 * decides it (2.9.0).
 	 */
-	.ayudawp-aiss-floating.ayudawp-aiss-hide-on-mobile,
-	.ayudawp-aiss-floating.hide-on-mobile {
+	.ayudawp-aiss-floating.ayudawp-aiss-hide-on-mobile {
 		display: none !important;
 	}
 }

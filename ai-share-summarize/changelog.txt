@@ -3,6 +3,11 @@ SummarIA - AI Summaries & Share Buttons — Full changelog
 For each release, see the entries below. The latest version is always at the top.
 The current release notes also live in readme.txt under "== Changelog ==".
 
+= 2.10.1 =
+* Improved: Google replaced preferred sources with favorites on 1 December 2026, so the Google button is now called Google favorites and opens the Google favorites tool directly, without going through the old address. Your settings, shortcodes and click counts carry on with the same button.
+* Fix: A summary or a post title that mentions a shortcode in square brackets, such as `[gallery]`, no longer runs that shortcode. The summary box shows the text as written, and the native Share button shares the title as it is.
+* Fix: Removed the floating bar styles kept for pages cached before version 2.9.0. If your page cache still serves pages from before 2.9.0, clear it.
+
 = 2.10.0 =
 * New: The plugin is now called SummarIA - AI Summaries & Share Buttons. The editor panel and box, the dashboard widget, the category of its abilities, the activation notice and the analytics CSV files say SummarIA. In other languages, the sentences that carry the name show in English until their translations are updated. The screen titles carry the SummarIA mark, and the analytics cards, the click history chart and the dashboard widget use its yellow instead of purple.
 * New: SummarIA has its own menu in the admin sidebar, with Analytics, Share Buttons and AI Summary, instead of an entry under Settings. The old address under Settings, tab included, takes you to the new one, so bookmarks and links keep working, and each tab now has its own browser title. Who can open the screens has not changed. For developers, the screen ID is now `toplevel_page_ai-share-summarize` instead of `settings_page_ai-share-summarize`.

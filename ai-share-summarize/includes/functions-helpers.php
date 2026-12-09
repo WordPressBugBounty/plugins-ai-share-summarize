@@ -55,9 +55,10 @@ function ayudawp_aiss_get_available_buttons() {
 		// Translatable, unlike the platform names above, which are brands.
 		'copy_link' => __( 'Copy link', 'ai-share-summarize' ),
 		'web_share' => __( 'Native share', 'ai-share-summarize' ),
-		// Google preferred source (v2.6.0): a link to Google's own tool, not a
-		// share. Translatable for the same reason as the browser actions.
-		'google_preferred' => __( 'Google preferred source', 'ai-share-summarize' ),
+		// Google favorites (v2.6.0, preferred source until 2.10.1): a link to
+		// Google's own tool, not a share. Translatable for the same reason as
+		// the browser actions.
+		'google_preferred' => __( 'Google favorites', 'ai-share-summarize' ),
 	);
 }
 
@@ -211,7 +212,7 @@ function ayudawp_aiss_validate_options( $input ) {
 		// Mobile compact mode and UTM tagging (v2.5.0).
 		'mobile_compact',
 		'utm_campaign',
-		// Google preferred source button (v2.6.0).
+		// Google favorites button (v2.6.0).
 		'google_preferred_placement',
 		'google_section_title',
 	);
@@ -380,7 +381,7 @@ function ayudawp_aiss_validate_options( $input ) {
 		}
 	}
 
-	// Where the Google preferred source button goes (v2.6.0).
+	// Where the Google favorites button goes (v2.6.0).
 	if ( isset( $validated['google_preferred_placement'] ) && ! in_array( $validated['google_preferred_placement'], array( 'social', 'section', 'outside' ), true ) ) {
 		$validated['google_preferred_placement'] = 'social';
 	}
@@ -1802,7 +1803,7 @@ function ayudawp_aiss_get_action_buttons() {
 }
 
 /**
- * Domain for the "Google preferred source" button (v2.6.0)
+ * Domain for the "Google favorites" button (v2.6.0)
  *
  * Google only accepts a domain or a subdomain, so a site whose home URL has a
  * path (WordPress in a subfolder, a subdirectory network site) gets '' and no
@@ -1827,7 +1828,7 @@ function ayudawp_aiss_get_google_preferred_domain() {
 	}
 
 	/**
-	 * Filter the domain sent to Google's preferred sources tool.
+	 * Filter the domain sent to Google's favorites tool.
 	 *
 	 * Return '' to hide the button, or another domain when the public one is
 	 * not the host WordPress runs on.
@@ -1841,7 +1842,7 @@ function ayudawp_aiss_get_google_preferred_domain() {
 }
 
 /**
- * Where the "Google preferred source" button goes (v2.6.0)
+ * Where the "Google favorites" button goes (v2.6.0)
  *
  * 'social' keeps it with the social networks, 'section' gives it a section of
  * its own at the end of the inline block, and 'outside' keeps it out of the
@@ -1865,7 +1866,7 @@ function ayudawp_aiss_get_google_preferred_placement( $options = null ) {
 /**
  * Drop the buttons this site cannot offer (v2.6.0)
  *
- * Today only "Google preferred source", when the site is not eligible.
+ * Today only "Google favorites", when the site is not eligible.
  * Applied before rendering, so the mobile compact count and the section
  * titles only see buttons that will be printed.
  *
@@ -2667,7 +2668,7 @@ function ayudawp_aiss_get_localized_platform_names( $options ) {
 		'meta_ai'    => 'Meta AI',
 		'copy_link'  => __( 'Copy link', 'ai-share-summarize' ),
 		'web_share'  => __( 'Share', 'ai-share-summarize' ),
-		'google_preferred' => __( 'Google preferred source', 'ai-share-summarize' ),
+		'google_preferred' => __( 'Google favorites', 'ai-share-summarize' ),
 	);
 
 	$enabled = isset( $options['enabled_buttons'] ) && is_array( $options['enabled_buttons'] )
@@ -3285,4 +3286,32 @@ function ayudawp_aiss_admin_url( $tab = '' ) {
 	}
 
 	return $url;
+}
+
+/**
+ * Text with its "[" made inert, ready for esc_html() or esc_attr() (2.10.1)
+ *
+ * The share buttons and the summary are added to the_content at priority 10,
+ * and do_shortcode runs at 11 (wp-includes/default-filters.php:209 in 7.2), so
+ * a "[" in what they print starts a shortcode. A post about shortcodes gets a
+ * summary that names them, and the summary box ran them; a title such as "How
+ * to use [gallery]" reached the native share button, which shared the
+ * shortcode's output instead of the title. Neither esc_html() nor esc_attr()
+ * encodes "[". "&#091;" and not
+ * "&#91;": raw inside a shortcode's output, unescape_invalid_shortcodes()
+ * turns "&#91;" back into "[" in that same pass (shortcodes.php:584-587 in
+ * 7.2); after esc_html() or esc_attr() both end up as "&#091;" anyway
+ * (wp_kses_normalize_entities2(), kses.php:3681). The browser shows, and the
+ * share API sends, "[".
+ *
+ * Only for HTML. The summary that REST, the abilities and the editor return
+ * stays as stored. Same recipe as ayudawp_euw_inert_brackets() in EU
+ * Withdrawal (mis-plugins/CLAUDE.md, rule 28).
+ *
+ * @since 2.10.1
+ * @param mixed $value Text as stored, not escaped.
+ * @return string Text to pass to esc_html() or esc_attr().
+ */
+function ayudawp_aiss_inert_brackets( $value ) {
+	return str_replace( '[', '&#091;', (string) $value );
 }

@@ -3,7 +3,7 @@ Contributors: fernandot,ayudawp
 Tags: claude, chatgpt, social share, ai, perplexity
 Requires at least: 6.1
 Tested up to: 7.2
-Stable tag: 2.10.0
+Stable tag: 2.10.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -33,7 +33,7 @@ Among the **first plugins to integrate the native WordPress 7.0 AI Connectors AP
 * **Social networks**: X (Twitter), LinkedIn, Facebook, Telegram, WhatsApp, Email, Raindrop, Reddit, Bluesky, LINE, Mastodon, Threads, Pinterest.
 * **AI assistants**: Claude, ChatGPT, Google AI, Gemini, Grok, Perplexity, DeepSeek, Mistral, Copilot, Qwen, Meta AI — each opens with a citation-ready prompt linking back to your URL.
 * **Browser actions**: a **Copy link** button and a **native Share** button that opens the device share sheet (reaching WhatsApp, Signal, Instagram, Messages or AirDrop), shown only where the browser supports it.
-* **Google Preferred Source**: a button that takes readers to the Google tool where they mark your site as a preferred source, with the clicks counted per post. It can go with the social networks, in a section of its own, or anywhere with the shortcode.
+* **Google favorites**: a button that takes readers to the Google tool where they add your site to their favorites, with the clicks counted per post. It can go with the social networks, in a section of its own, or anywhere with the shortcode.
 * **Where they show**: inline before or after the content, through the `[ayudawp_share_buttons]` shortcode, or in a **floating bar** pinned to the left, the right or the bottom of the screen — on its own or alongside the inline block.
 * **Compact on phones**: optionally collapse the whole set behind a single Share button, or show a few buttons plus a More button, without touching the desktop layout.
 * 6 visual styles, 4 sizes, custom colors, brand SVG icons, dark-mode auto-adaptation, drag-and-drop ordering, optional UTM tagging. SEO-friendly (`<a rel="nofollow">` or `<button>`, auto-exclusion on noindex content for all major SEO plugins).
@@ -357,16 +357,19 @@ Everything is rendered by the server and only shown or hidden with CSS, so it wo
 
 The Share button is only rendered where the browser supports it (most mobile browsers, Safari and Chrome on desktop), so visitors on a browser without it never see a button that does nothing. Both count in the analytics like any other button.
 
-= What does the Google Preferred Source button do? =
+= What does the Google favorites button do? =
 
-It opens the Google tool where a reader marks your site as a preferred source, so your stories show up more for them in Top Stories.
+It opens the Google tool where a reader adds your site to their favorites (Google called them preferred sources until December 2026). Your stories then show up more for them:
+
+* In Top Stories.
+* In AI Mode and AI Overviews, if Search Console includes your site in Search generative AI features.
 
 * It is a plain link: nothing loads from Google until someone clicks it.
 * Analytics counts its clicks and, in the platforms table, lists the posts they came from. Google does not show you this anywhere.
 * It is off until you tick it, under Google in the button list.
 * It is not shown if your site lives in a subfolder or asks search engines not to index it, because Google cannot list those. The settings screen tells you when that happens.
 
-= Can I show the Google Preferred Source button apart from the others? =
+= Can I show the Google favorites button apart from the others? =
 
 Yes. Under the button list, choose where it goes:
 
@@ -453,7 +456,7 @@ If you do not configure any Connector, or your WordPress version is below 7.0, t
 
 = Sharing buttons =
 
-The social and AI sharing buttons render as `<a>` / `<button>` elements that open the respective destination only when the **visitor** clicks them — your server does not contact those services. The same goes for the Google Preferred Source button, a plain link to [Google's preferred sources tool](https://www.google.com/preferences/source) with your domain in it: no Google script is loaded ([Terms of service](https://policies.google.com/terms) · [Privacy policy](https://policies.google.com/privacy)). The plugin's analytics endpoint that records button clicks runs locally on your own site.
+The social and AI sharing buttons render as `<a>` / `<button>` elements that open the respective destination only when the **visitor** clicks them — your server does not contact those services. The same goes for the Google favorites button, a plain link to [Google's favorites tool](https://www.google.com/preferences/favorites) with your domain in it: no Google script is loaded ([Terms of service](https://policies.google.com/terms) · [Privacy policy](https://policies.google.com/privacy)). The plugin's analytics endpoint that records button clicks runs locally on your own site.
 
 == Screenshots ==
 
@@ -471,6 +474,13 @@ The social and AI sharing buttons render as `<a>` / `<button>` elements that ope
 
 == Changelog ==
 
+= 2.10.1 =
+The Google button follows the switch from preferred sources to Google favorites, and a summary or a title with a shortcode in square brackets no longer runs it.
+
+* Improved: Google replaced preferred sources with favorites on 1 December 2026, so the Google button is now called Google favorites and opens the Google favorites tool directly, without going through the old address. Your settings, shortcodes and click counts carry on with the same button.
+* Fix: A summary or a post title that mentions a shortcode in square brackets, such as `[gallery]`, no longer runs that shortcode. The summary box shows the text as written, and the native Share button shares the title as it is.
+* Fix: Removed the floating bar styles kept for pages cached before version 2.9.0. If your page cache still serves pages from before 2.9.0, clear it.
+
 = 2.10.0 =
 SummarIA is the new name, with its own menu in the admin sidebar instead of an entry under Settings (old links still work). Tested with WordPress 7.2, with fixes for the floating bar and the Analytics screen.
 
@@ -485,8 +495,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 2.10.0 =
-SummarIA is the new name, with its own menu in the admin sidebar instead of an entry under Settings (old links still work). Tested with WordPress 7.2, with fixes for the floating bar and the Analytics screen.
+= 2.10.1 =
+The Google button follows the switch from preferred sources to Google favorites, and a summary or a title with a shortcode in square brackets no longer runs it.
 
 == Advanced Usage ==
 
@@ -531,7 +541,7 @@ The `[ayudawp_share_buttons]` shortcode accepts several parameters:
 **social_title**: Section title for social buttons group
 - Example: `[ayudawp_share_buttons social_title="Share on social media"]`
 
-**google_title**: Title of the Google Preferred Source section, when it has a section of its own
+**google_title**: Title of the Google favorites section, when it has a section of its own
 - Example: `[ayudawp_share_buttons google_title="Follow us on Google"]`
 
 **Combined examples:**

@@ -594,8 +594,7 @@
         bar.setAttribute('data-aiss-balanced', '1');
 
         var panel = more.querySelector('.ayudawp-aiss-bar-panel');
-        // The bare is-single and has-more, only on pages cached before 2.9.0.
-        var single = more.classList.contains('ayudawp-aiss-is-single') || more.classList.contains('is-single');
+        var single = more.classList.contains('ayudawp-aiss-is-single');
         var inSight = Array.prototype.filter.call(box.children, isShareButton);
         var all = inSight.concat(Array.prototype.filter.call(panel ? panel.children : [], isShareButton));
         var visible = all.filter(function (el) { return !el.hidden; });
@@ -619,7 +618,7 @@
 
         if (!rest.length) {
             box.removeChild(more);
-            bar.classList.remove('ayudawp-aiss-has-more', 'ayudawp-aiss-is-single', 'has-more', 'is-single');
+            bar.classList.remove('ayudawp-aiss-has-more', 'ayudawp-aiss-is-single');
             return;
         }
 

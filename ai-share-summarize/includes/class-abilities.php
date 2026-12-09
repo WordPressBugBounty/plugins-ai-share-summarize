@@ -1393,7 +1393,7 @@ class AyudaWP_AISS_Abilities {
 	/**
 	 * Group of a button: an AI assistant, a social network or a browser action
 	 *
-	 * The Google preferred source button counts as an action: it opens a
+	 * The Google favorites button counts as an action: it opens a
 	 * Google tool, it shares nothing.
 	 *
 	 * @since 2.9.0

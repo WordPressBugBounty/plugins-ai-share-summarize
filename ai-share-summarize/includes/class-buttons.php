@@ -114,7 +114,7 @@ class AyudaWP_AISS_Buttons {
 		$enabled_buttons = ayudawp_aiss_remove_unavailable_buttons( self::ayudawp_order_buttons( $enabled_buttons, $button_order, $options ) );
 
 		/*
-		 * Where the Google preferred source button goes (v2.6.0). Outside the
+		 * Where the Google favorites button goes (v2.6.0). Outside the
 		 * block it only shows when a shortcode names it in its buttons list;
 		 * in a section of its own it leaves the groups and is printed last.
 		 * Alone in the block there is nothing to set it apart from, so it is
@@ -274,7 +274,7 @@ class AyudaWP_AISS_Buttons {
 			$html .= '</div>';
 		}
 
-		// Google preferred source in a section of its own, last (v2.6.0).
+		// Google favorites in a section of its own, last (v2.6.0).
 		if ( $google_section ) {
 			$group_id     = $block_id . '-google';
 			$title_id     = '';
@@ -333,7 +333,7 @@ class AyudaWP_AISS_Buttons {
 		} elseif ( 'social' === $kind ) {
 			$label = __( 'Share this content on social networks', 'ai-share-summarize' );
 		} elseif ( 'google' === $kind ) {
-			$label = __( 'Google preferred source', 'ai-share-summarize' );
+			$label = __( 'Google favorites', 'ai-share-summarize' );
 		} else {
 			$label = __( 'Share this content', 'ai-share-summarize' );
 		}
@@ -492,11 +492,13 @@ class AyudaWP_AISS_Buttons {
 				'class' => 'web-share',
 			),
 
-			// Google preferred source (v2.6.0). Points at the site's domain,
-			// not at the post, so the UTM-tagged $url plays no part in it.
+			// Google favorites (v2.6.0 as preferred source; favorites since
+			// 2.10.1, after Google renamed the tool on 1 Dec 2026). Points at the
+			// site's domain, not at the post, so the UTM-tagged $url plays no
+			// part in it. The key stays, so settings, shortcodes and clicks carry on.
 			'google_preferred' => array(
-				'label' => __( 'Preferred source', 'ai-share-summarize' ),
-				'url'   => 'https://www.google.com/preferences/source?q=' . rawurlencode( ayudawp_aiss_get_google_preferred_domain() ),
+				'label' => __( 'Google favorites', 'ai-share-summarize' ),
+				'url'   => 'https://www.google.com/preferences/favorites?q=' . rawurlencode( ayudawp_aiss_get_google_preferred_domain() ),
 				'class' => 'google-preferred',
 			),
 
@@ -602,8 +604,8 @@ class AyudaWP_AISS_Buttons {
 		} elseif ( 'web_share' === $button ) {
 			$aria = __( 'Share using your device', 'ai-share-summarize' );
 		} elseif ( 'google_preferred' === $button ) {
-			// Not a share: "Share in Preferred source" would mislead.
-			$aria = __( 'Add this site as a preferred source on Google', 'ai-share-summarize' );
+			// Not a share: "Share in Google favorites" would mislead.
+			$aria = __( 'Add this site to your Google favorites', 'ai-share-summarize' );
 		} else {
 			/* translators: %s is the button label */
 			$aria = sprintf( __( 'Share in %s', 'ai-share-summarize' ), $config['label'] );
@@ -630,7 +632,7 @@ class AyudaWP_AISS_Buttons {
 				'web_share' === $button ? ' hidden' : '',
 				esc_attr( $config['url'] ),
 				esc_attr( $button ),
-				'web_share' === $button ? ' data-title="' . esc_attr( $title ) . '"' : '',
+				'web_share' === $button ? ' data-title="' . esc_attr( ayudawp_aiss_inert_brackets( $title ) ) . '"' : '',
 				esc_attr( $aria ),
 				$button_content
 			);
