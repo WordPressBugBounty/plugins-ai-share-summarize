@@ -392,6 +392,13 @@ class AyudaWP_AISS_Buttons {
 		$mastodon_instance = isset( $options['mastodon_instance'] ) ? $options['mastodon_instance'] : 'mastodon.social';
 
 		/*
+		 * The title travels as plain text (v2.10.2). get_the_title() returns
+		 * HTML, so until 2.10.1 an ampersand, a dash or a curly quote reached
+		 * the other site as "&#038;", "&#8211;" or "&#8217;".
+		 */
+		$title = ayudawp_aiss_plain_title( $title );
+
+		/*
 		 * UTM tagging (v2.5.0) applies to the site's own URL, the one that
 		 * travels to the destination, and is built per platform because
 		 * utm_source is the platform key. Off by default, in which case this
@@ -439,7 +446,8 @@ class AyudaWP_AISS_Buttons {
 			),
 			'email'     => array(
 				'label' => 'Email',
-				'url'   => 'mailto:?subject=' . urlencode( $title ) . '&body=' . urlencode( $url ),
+				// rawurlencode: in a mailto link "+" is a plus sign, not a space.
+				'url'   => 'mailto:?subject=' . rawurlencode( $title ) . '&body=' . rawurlencode( $url ),
 				'class' => 'email',
 			),
 			'raindrop'  => array(

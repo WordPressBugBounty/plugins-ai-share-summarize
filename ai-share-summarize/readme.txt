@@ -3,7 +3,7 @@ Contributors: fernandot,ayudawp
 Tags: claude, chatgpt, social share, ai, perplexity
 Requires at least: 6.1
 Tested up to: 7.2
-Stable tag: 2.10.1
+Stable tag: 2.10.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -36,7 +36,7 @@ Among the **first plugins to integrate the native WordPress 7.0 AI Connectors AP
 * **Google favorites**: a button that takes readers to the Google tool where they add your site to their favorites, with the clicks counted per post. It can go with the social networks, in a section of its own, or anywhere with the shortcode.
 * **Where they show**: inline before or after the content, through the `[ayudawp_share_buttons]` shortcode, or in a **floating bar** pinned to the left, the right or the bottom of the screen — on its own or alongside the inline block.
 * **Compact on phones**: optionally collapse the whole set behind a single Share button, or show a few buttons plus a More button, without touching the desktop layout.
-* 6 visual styles, 4 sizes, custom colors, brand SVG icons, dark-mode auto-adaptation, drag-and-drop ordering, optional UTM tagging. SEO-friendly (`<a rel="nofollow">` or `<button>`, auto-exclusion on noindex content for all major SEO plugins).
+* 6 visual styles, 4 sizes, custom colors, brand colors with the contrast of WCAG 2.1 AA, brand SVG icons, dark-mode auto-adaptation, drag-and-drop ordering, optional UTM tagging. SEO-friendly (`<a rel="nofollow">` or `<button>`, auto-exclusion on noindex content for all major SEO plugins).
 
 = Analytics =
 
@@ -176,6 +176,10 @@ If you have the canonical **AI** plugin from wordpress.org installed, go to **To
 
 The analytics dashboard tracks every button click on your site, showing you which platforms are most popular and which content gets the most engagement. You can filter by date range (today, the last 7 days up to a year, all time, or custom dates), compare with a previous period, the same period last year, or custom dates, and view data in timeline charts, platform tables, and content performance tables. In the platforms table, the click count of each button opens the posts it was clicked from. Stat cards show percentage changes when comparison is active. You can download data as CSV files from the export dropdown. A dashboard widget provides a quick 7-day summary right on your WordPress admin homepage.
 
+= Why are no clicks counted, or why does the button to generate the summary do nothing? =
+
+Something on your site is probably closing the REST API to visitors, usually a security plugin. Look for the SummarIA test in Tools → Site Health: if it finds a problem, it tells you which addresses to allow.
+
 = How do I export analytics data? =
 
 In the Analytics tab, use the date filter to select the period you want, then click the "Export CSV" button to open the export menu. Choose "Current period" for a full breakdown (date, platform, type, post title, URL, clicks) or "Timeline summary" for a daily totals export. When period comparison is active, the timeline export automatically includes comparison columns (date, clicks, comparison date, comparison clicks, difference, change percentage). Files download immediately and can be opened in Excel, Google Sheets, or any spreadsheet application.
@@ -223,7 +227,9 @@ Yes. The appearance has one row per setting, the same for the in-content buttons
 - **Color**: minimal (default), brand colors, outline, for dark backgrounds, or custom colors with a color picker
 - **Corners**: rounded (default), circular or square, for every button
 - **Size**: normal (default), compact, large or fluid
-- **Dark backgrounds**: off, or automatic
+- **Dark backgrounds**: off, or automatic, which follows the background of your page, also when the visitor switches between light and dark
+
+The brand colors are those of each network, darker only where white text on them would not be easy to read. All of them meet the contrast of WCAG 2.1 AA: 4.5 to 1 for text and 3 to 1 for icons. With custom colors, the contrast depends on the ones you choose.
 
 = Can I change the button size? =
 
@@ -474,6 +480,22 @@ The social and AI sharing buttons render as `<a>` / `<button>` elements that ope
 
 == Changelog ==
 
+= 2.10.2 =
+Buttons and summary box that are easier to read and follow the dark mode of your theme without reloading, shared titles without codes in place of quotes and dashes, and an editor that no longer loses the summary or what you set in the SummarIA panel.
+
+* Improved: Every color of the buttons and every style of the summary box now meets the contrast of WCAG 2.1 AA. They are still the colors of each network: buttons with text use a darker tone of 13 of them, among them WhatsApp, Telegram, LINE and Claude. Buttons that are only an icon keep the brand color, except WhatsApp, Telegram and LINE, which are slightly darker. On dark pages, the outline style uses lighter tones. A color set in your own CSS still wins.
+* Improved: Site Health has a new test that warns you when something on your site, usually a security plugin, keeps visitors from the addresses SummarIA needs to count clicks and to let them generate summaries.
+* Improved: The `[ayudawp_share_buttons]` shortcode accepts `url` and `title`, to share something other than the current post.
+* Fix: Shared titles arrive as you wrote them. An ampersand, a dash, a curly quote or an apostrophe reached X, WhatsApp, email and the rest as a code, such as `&#8217;`.
+* Fix: The Email button no longer writes a plus sign in place of every space of the title.
+* Fix: With Dark backgrounds on Automatic, the buttons and the summary box follow a change between light and dark without reloading the page, whether it comes from the switch of the theme or from the system. Until now they kept the colors of the previous mode and could hardly be read.
+* Fix: Automatic also gets right a background that is almost transparent, that is set on the whole page, or that is written as `oklch()` or `color-mix()`. And it adapts the summary a visitor has just generated and the posts that load while scrolling.
+* Fix: On dark pages, the More button of the compact mode on phones can be read with the brand and outline styles. The text of the button that generates the summary no longer disappears when the mouse is over it, and the keyboard focus is visible around the buttons.
+* Fix: In the block editor, the SummarIA panel now saves on content types registered by a theme, or by a plugin that loads after this one. There, hiding the buttons or the summary and writing the summary by hand were lost on saving without any notice, and a summary already generated did not show in the panel. What was set in that panel before this version was not stored, so it has to be set again.
+* Fix: Content types without support for custom fields now show the SummarIA box of the classic editor in the block editor too. The panel cannot save there, and until now it showed anyway and lost whatever was set in it.
+* Fix: In the classic editor, saving a post no longer changes a summary nobody touched. A summary with several lines was marked as written by hand, so it was no longer updated with the content, and one generated while the editor was open was deleted or replaced by the previous one. A summary already marked as Manually edited stays that way: to make it automatic again, check Regenerate summary on next save.
+* Fix: A summary written by hand right after publishing is no longer replaced by the automatic one generated in the background, and hiding the summary at that moment also stops it.
+
 = 2.10.1 =
 The Google button follows the switch from preferred sources to Google favorites, and a summary or a title with a shortcode in square brackets no longer runs it.
 
@@ -495,8 +517,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 2.10.1 =
-The Google button follows the switch from preferred sources to Google favorites, and a summary or a title with a shortcode in square brackets no longer runs it.
+= 2.10.2 =
+Buttons and summary box that are easier to read and follow the dark mode of your theme without reloading, shared titles without codes in place of quotes and dashes, and an editor that no longer loses the summary or what you set in the SummarIA panel.
 
 == Advanced Usage ==
 
@@ -523,6 +545,10 @@ The `[ayudawp_share_buttons]` shortcode accepts several parameters:
 **icon_style**: Icon corner style (for icons-only mode)
 - Example: `[ayudawp_share_buttons style="icons-only" icon_style="circular"]`
 - Options: circular, square
+
+**url** and **title**: What the buttons share, when it is not the current post
+- Example: `[ayudawp_share_buttons url="https://example.com/offer/" title="Our offer"]`
+- The address has to be complete, with https://. Clicks are still counted on the post where the buttons are.
 
 **show_title**: Show or hide the section title
 - Example: `[ayudawp_share_buttons show_title="false"]`

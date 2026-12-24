@@ -60,7 +60,11 @@ class AyudaWP_AISS_AI_Summary {
 	 * Constructor: register hooks
 	 */
 	public function __construct() {
-		add_action( 'init', array( $this, 'register_meta' ) );
+		// The last thing on `init` (v2.10.2), like the exclusion metas in
+		// class-meta-box.php: ayudawp_aiss_get_summary_post_types() drops the
+		// types that do not exist yet, so one registered by the theme had no
+		// summary fields in the REST API although it was ticked in the settings.
+		add_action( 'init', array( $this, 'register_meta' ), PHP_INT_MAX );
 		add_action( 'wp_after_insert_post', array( $this, 'on_save_post' ), 20, 4 );
 
 		// Scheduled posts publish through wp_publish_post() inside WP-Cron,
@@ -566,6 +570,17 @@ class AyudaWP_AISS_AI_Summary {
 			$hash    = self::compute_hash( $content, $title );
 
 			if ( ! $force ) {
+				/*
+				 * Asked again here, not only when the event was queued
+				 * (v2.10.2). Between both, somebody may write the summary by
+				 * hand or hide it, and the classic box inside the block editor
+				 * always saves after the post, so the generated text replaced
+				 * the one just written.
+				 */
+				if ( 'manual' === get_post_meta( $post_id, self::META_PROVIDER, true ) || ayudawp_aiss_is_summary_excluded( $post_id ) ) {
+					return get_post_meta( $post_id, self::META_SUMMARY, true );
+				}
+
 				$stored_hash = get_post_meta( $post_id, self::META_HASH, true );
 				if ( $hash === $stored_hash ) {
 					return get_post_meta( $post_id, self::META_SUMMARY, true );

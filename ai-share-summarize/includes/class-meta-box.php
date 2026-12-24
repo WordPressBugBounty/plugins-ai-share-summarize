@@ -42,8 +42,15 @@ class AyudaWP_AISS_Meta_Box {
 		add_action( 'add_meta_boxes', array( $this, 'ayudawp_add_meta_box' ) );
 		add_action( 'save_post', array( $this, 'ayudawp_save_meta_box' ), 10, 2 );
 
-		// Support for block editor (Gutenberg).
-		add_action( 'init', array( $this, 'ayudawp_register_meta' ) );
+		/*
+		 * Support for block editor (Gutenberg). The last thing on `init`
+		 * (v2.10.2): themes and plugins register their content types there,
+		 * most at the default priority, and those of the theme and of any
+		 * plugin loaded after this one go behind our hook. At that priority
+		 * their types did not exist yet, so they got no field in the REST API
+		 * and the editor panel saved nothing on them, without any error.
+		 */
+		add_action( 'init', array( $this, 'ayudawp_register_meta' ), PHP_INT_MAX );
 
 		// Sidebar panel for the block editor (v1.7.3+).
 		add_action( 'enqueue_block_editor_assets', array( $this, 'ayudawp_enqueue_editor_sidebar' ) );
@@ -170,28 +177,59 @@ class AyudaWP_AISS_Meta_Box {
 	}
 
 	/**
+	 * Can the block editor save our fields on this content type? (v2.10.2)
+	 *
+	 * The sidebar panel saves through the `meta` field of the REST API. Core
+	 * leaves that field out for a type without `custom-fields` support, and a
+	 * type with its own REST controller can leave it out too. There the panel
+	 * showed, and whatever was set in it was dropped on saving with no error.
+	 * The type's own schema has the answer.
+	 *
+	 * @since 2.10.2
+	 * @param string $post_type Post type name.
+	 * @return bool
+	 */
+	private static function ayudawp_panel_can_save( $post_type ) {
+		$type = get_post_type_object( $post_type );
+		if ( ! $type instanceof WP_Post_Type ) {
+			return false;
+		}
+
+		// A third-party controller may fail: the classic box works with any.
+		try {
+			$controller = $type->get_rest_controller();
+			$schema     = $controller instanceof WP_REST_Controller ? $controller->get_item_schema() : array();
+		} catch ( Throwable $e ) {
+			return false;
+		}
+
+		return isset( $schema['properties']['meta'] );
+	}
+
+	/**
 	 * Add meta box to post types
 	 *
 	 * In the block editor, the sidebar panel (editor-sidebar.js) replaces
 	 * this meta box. Registering a classic meta box in the block editor
 	 * disables WordPress 7.0 real-time collaboration for the post.
 	 *
-	 * Fallback: if the sidebar JS file is missing, the classic meta box
-	 * is registered even in the block editor so the user is never left
-	 * without the exclusion control.
+	 * Fallback: the classic meta box is registered in the block editor too
+	 * when the sidebar JS file is missing, or when the panel could not save on
+	 * this content type (v2.10.2). The block editor sends classic boxes in a
+	 * request of their own, so ayudawp_save_meta_box() stores them.
 	 */
 	public function ayudawp_add_meta_box() {
 		$screen = get_current_screen();
 
 		if ( $screen && method_exists( $screen, 'is_block_editor' ) && $screen->is_block_editor() ) {
 			$js_file = AYUDAWP_AISS_PLUGIN_DIR . 'assets/js/editor-sidebar.js';
-			if ( file_exists( $js_file ) ) {
+			if ( file_exists( $js_file ) && self::ayudawp_panel_can_save( $screen->post_type ) ) {
 				// Sidebar JS handles the UI in the block editor.
 				return;
 			}
 		}
 
-		// Classic editor (or block editor fallback if JS is missing).
+		// Classic editor (or the block editor fallbacks above).
 		$post_types = get_post_types( array( 'public' => true ), 'names' );
 
 		foreach ( $post_types as $post_type ) {
@@ -207,7 +245,7 @@ class AyudaWP_AISS_Meta_Box {
 	}
 
 	/**
-	 * Render meta box content (classic editor only)
+	 * Render meta box content (classic editor, and the block editor fallbacks)
 	 *
 	 * @param WP_Post $post Current post object.
 	 */
@@ -257,7 +295,13 @@ class AyudaWP_AISS_Meta_Box {
 					<span style="display:block;font-size:11px;color:#646970;margin-top:2px;"><?php echo esc_html( $provider_label ); ?></span>
 				<?php endif; ?>
 			</p>
-			<?php if ( ayudawp_aiss_should_apply_summary( $post->ID ) && AyudaWP_AISS_AI_Summary::is_below_minimum( $post ) ) : ?>
+			<?php
+			// Not in the block editor (v2.10.2): the box is printed once there,
+			// so the notice would stay on over a text that is long enough by now.
+			$screen   = get_current_screen();
+			$in_place = $screen && method_exists( $screen, 'is_block_editor' ) && $screen->is_block_editor();
+			if ( ! $in_place && ayudawp_aiss_should_apply_summary( $post->ID ) && AyudaWP_AISS_AI_Summary::is_below_minimum( $post ) ) :
+				?>
 				<p class="ayudawp-aiss-too-short" style="margin:0 0 8px;color:#8a6100;"><?php echo esc_html( self::ayudawp_too_short_notice() ); ?></p>
 			<?php endif; ?>
 			<p>
@@ -286,6 +330,8 @@ class AyudaWP_AISS_Meta_Box {
 				          rows="4"
 				          style="width:100%;"
 				          placeholder="<?php esc_attr_e( 'Summary will be generated when this post is published.', 'ai-share-summarize' ); ?>"><?php echo esc_textarea( $summary ); ?></textarea>
+				<?php // The text this form started from: see ayudawp_save_meta_box(). ?>
+				<input type="hidden" name="ayudawp_aiss_summary_initial" value="<?php echo esc_attr( $summary ); ?>">
 			</p>
 			<p>
 				<label>
@@ -301,11 +347,12 @@ class AyudaWP_AISS_Meta_Box {
 	}
 
 	/**
-	 * Save meta box data (classic editor only)
+	 * Save meta box data
 	 *
-	 * In the block editor the meta is saved via REST API using
-	 * register_post_meta(), so this handler only fires from the
-	 * classic editor form submission.
+	 * In the block editor the sidebar panel saves via REST API using
+	 * register_post_meta(), so this handler only runs for the classic editor
+	 * form and for the box in the block editor where the panel cannot save
+	 * (ayudawp_panel_can_save()).
 	 *
 	 * @param int     $post_id Post ID.
 	 * @param WP_Post $post    Post object.
@@ -383,10 +430,24 @@ class AyudaWP_AISS_Meta_Box {
 				 * textarea variant is the right one because the bullet-list
 				 * format stores one item per line.
 				 */
-				$submitted = sanitize_textarea_field( wp_unslash( $_POST['ayudawp_aiss_summary_manual'] ) );
+				$submitted = self::ayudawp_unify_newlines( sanitize_textarea_field( wp_unslash( $_POST['ayudawp_aiss_summary_manual'] ) ) );
 				$stored    = (string) get_post_meta( $post_id, AyudaWP_AISS_AI_Summary::META_SUMMARY, true );
 
-				if ( $submitted !== $stored ) {
+				/*
+				 * Untouched text is not an edit (v2.10.2). The form is printed
+				 * once and the summary is generated later, by WP-Cron, so the
+				 * next save of an open editor sent the old text. It counted as
+				 * an edit: an empty box deleted the summary just generated, and
+				 * an older one came back marked as written by hand, which stops
+				 * the automatic generation for good. A summary written by hand
+				 * is left out of this check, so going back to the first text
+				 * after saving another one still works.
+				 */
+				$untouched = isset( $_POST['ayudawp_aiss_summary_initial'] )
+					&& self::ayudawp_unify_newlines( sanitize_textarea_field( wp_unslash( $_POST['ayudawp_aiss_summary_initial'] ) ) ) === $submitted
+					&& 'manual' !== get_post_meta( $post_id, AyudaWP_AISS_AI_Summary::META_PROVIDER, true );
+
+				if ( ! $untouched && $submitted !== $stored ) {
 					if ( '' === $submitted ) {
 						delete_post_meta( $post_id, AyudaWP_AISS_AI_Summary::META_SUMMARY );
 						delete_post_meta( $post_id, AyudaWP_AISS_AI_Summary::META_PROVIDER );
@@ -404,6 +465,21 @@ class AyudaWP_AISS_Meta_Box {
 	}
 
 	/**
+	 * Line breaks as they are stored (v2.10.2)
+	 *
+	 * Browsers send the line breaks of a form as \r\n and a generated summary
+	 * is stored with \n, one sentence per line. Compared as they came, saving
+	 * without touching it turned every such summary into one written by hand.
+	 *
+	 * @since 2.10.2
+	 * @param string $text Submitted text.
+	 * @return string
+	 */
+	private static function ayudawp_unify_newlines( $text ) {
+		return str_replace( array( "\r\n", "\r" ), "\n", $text );
+	}
+
+	/**
 	 * Enqueue sidebar panel script for the block editor
 	 *
 	 * Registers a PluginDocumentSettingPanel that replaces the classic
@@ -418,6 +494,21 @@ class AyudaWP_AISS_Meta_Box {
 		$asset_file = AYUDAWP_AISS_PLUGIN_DIR . 'assets/js/editor-sidebar.js';
 
 		if ( ! file_exists( $asset_file ) ) {
+			return;
+		}
+
+		// Where the panel cannot save, the classic box is shown instead
+		// (v2.10.2). Only on a post screen: this hook also runs on the site
+		// and widget editors, which have no such box.
+		$screen = get_current_screen();
+		if ( $screen && 'post' === $screen->base && ! self::ayudawp_panel_can_save( $screen->post_type ) ) {
+			wp_enqueue_script(
+				'ayudawp-aiss-editor-classic-box',
+				AYUDAWP_AISS_PLUGIN_URL . 'assets/js/editor-classic-box.js',
+				array( 'wp-data', 'wp-edit-post' ),
+				AYUDAWP_AISS_VERSION,
+				true
+			);
 			return;
 		}
 

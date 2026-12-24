@@ -1958,6 +1958,28 @@ function ayudawp_aiss_add_utm( $url, $platform, $options = null ) {
 }
 
 /**
+ * A title as plain text, ready to be encoded for another site (v2.10.2)
+ *
+ * wp_kses() and not wp_strip_all_tags(), which cuts "I <3 WordPress" at the
+ * "<". The last title is kept because every button of a block asks for it.
+ *
+ * @since 2.10.2
+ * @param mixed $title Title as get_the_title() gives it, which is HTML.
+ * @return string Not escaped.
+ */
+function ayudawp_aiss_plain_title( $title ) {
+	static $last  = null;
+	static $plain = '';
+
+	$title = (string) $title;
+	if ( $title !== $last ) {
+		$last  = $title;
+		$plain = trim( html_entity_decode( wp_kses( $title, array() ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	}
+	return $plain;
+}
+
+/**
  * What the current request shares: its URL, its title and its post id (v2.5.0)
  *
  * The floating bar can now sit on archives and on the blog home, where there is

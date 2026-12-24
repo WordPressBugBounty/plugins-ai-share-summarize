@@ -3,7 +3,7 @@
  * Plugin Name: SummarIA - AI Summaries & Share Buttons
  * Plugin URI: https://servicios.ayudawp.com/
  * Description: Inline AI summary on every post + one-click sharing to social networks and 11 AI assistants (Claude, ChatGPT, Google AI, Gemini, Grok, Perplexity, DeepSeek, Mistral, Copilot, Qwen, Meta AI). Powered by the new WordPress 7.x AI Connectors.
- * Version: 2.10.1
+ * Version: 2.10.2
  * Author: Fernando Tellado
  * Author URI: https://ayudawp.com/
  * Text Domain: ai-share-summarize
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define plugin constants.
-define( 'AYUDAWP_AISS_VERSION', '2.10.1' );
+define( 'AYUDAWP_AISS_VERSION', '2.10.2' );
 define( 'AYUDAWP_AISS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_AISS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'AYUDAWP_AISS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
@@ -76,6 +76,7 @@ class AyudaWP_AI_Share_Summarize {
 		// Analytics system (v1.5.0).
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-database.php';
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-rest-api.php';
+		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-site-health.php';
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-analytics-page.php';
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-dashboard-widget.php';
 		require_once AYUDAWP_AISS_PLUGIN_DIR . 'includes/class-aiss-promo-banner.php';
@@ -107,6 +108,9 @@ class AyudaWP_AI_Share_Summarize {
 
 		// REST API endpoints.
 		add_action( 'rest_api_init', array( 'AyudaWP_AISS_REST_API', 'ayudawp_register_routes' ) );
+
+		// Site Health test of the public REST routes (v2.10.2).
+		AyudaWP_AISS_Site_Health::init();
 
 		// Abilities for agents and MCP clients (v2.9.0).
 		AyudaWP_AISS_Abilities::init();

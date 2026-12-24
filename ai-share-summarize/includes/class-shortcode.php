@@ -31,6 +31,7 @@ class AyudaWP_AISS_Shortcode {
 	 * or:    [ayudawp_share_buttons buttons="twitter,claude,google_ai"]
 	 * or:    [ayudawp_share_buttons ai_title="Summarize with AI" social_title="Share"]
 	 * or:    [ayudawp_share_buttons buttons="google_preferred" title_text="Follow us on Google"]
+	 * or:    [ayudawp_share_buttons url="https://example.com/offer/" title="The offer"]
 	 *
 	 * @param array $atts Shortcode attributes.
 	 * @return string Shortcode output.
@@ -53,6 +54,8 @@ class AyudaWP_AISS_Shortcode {
 				'ai_title'     => '',
 				'social_title' => '',
 				'google_title' => '',
+				'url'          => '',
+				'title'        => '',
 			),
 			$atts,
 			'ayudawp_share_buttons'
@@ -157,6 +160,23 @@ class AyudaWP_AISS_Shortcode {
 		$current_url   = get_permalink();
 		$current_title = get_the_title();
 
+		// What to share, when it is not the current post (v2.10.2). The title
+		// becomes plain text where the buttons are built, like any other.
+		$own_url = self::ayudawp_shared_url( $atts['url'] );
+		if ( '' !== $own_url ) {
+			// The campaign parameters are for this site's analytics, so they
+			// stay off the address of another one.
+			$own_host = strtolower( (string) wp_parse_url( $own_url, PHP_URL_HOST ) );
+			$hosts    = array_map( 'strtolower', array( (string) wp_parse_url( home_url(), PHP_URL_HOST ), (string) wp_parse_url( (string) $current_url, PHP_URL_HOST ) ) );
+			if ( ! in_array( $own_host, $hosts, true ) ) {
+				$shortcode_options['utm_enabled'] = false;
+			}
+			$current_url = $own_url;
+		}
+		if ( '' !== trim( (string) $atts['title'] ) ) {
+			$current_title = $atts['title'];
+		}
+
 		$html = AyudaWP_AISS_Buttons::ayudawp_generate_buttons_html(
 			$enabled_buttons,
 			$shortcode_options,
@@ -168,6 +188,22 @@ class AyudaWP_AISS_Shortcode {
 		$html = str_replace( 'class="ayudawp-share-buttons', 'class="ayudawp-share-buttons shortcode-buttons', $html );
 
 		return $html;
+	}
+
+	/**
+	 * The address given in the url attribute, or '' when it cannot be shared
+	 *
+	 * Only a full http or https address: it ends up in the links of the other
+	 * sites and, with the "button" type, in window.open().
+	 *
+	 * @since 2.10.2
+	 * @param mixed $url Attribute as written. The editor may have saved "&" as
+	 *                   "&amp;".
+	 * @return string
+	 */
+	private static function ayudawp_shared_url( $url ) {
+		$url = wp_specialchars_decode( trim( (string) $url ) );
+		return preg_match( '~^https?://[^/?#\s]~i', $url ) ? esc_url_raw( $url, array( 'http', 'https' ) ) : '';
 	}
 
 	/**

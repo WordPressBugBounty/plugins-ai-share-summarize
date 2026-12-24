@@ -6,32 +6,34 @@
 
 /* =============================================
    CSS Custom Properties - Brand colors
+   Since 2.10.2 a colour that did not reach 4.5:1 against white (WCAG 2.1 AA)
+   is the closest tone of the brand that does, because these carry text.
    ============================================= */
 .ayudawp-share-buttons {
 	--ayudawp-twitter: #000000;
 	--ayudawp-linkedin: #0077b5;
-	--ayudawp-facebook: #1877f2;
-	--ayudawp-telegram: #26A5E4;
-	--ayudawp-whatsapp: #25d366;
+	--ayudawp-facebook: #0e70f0;
+	--ayudawp-telegram: #167db1;
+	--ayudawp-whatsapp: #188742;
 	--ayudawp-email: #6c757d;
 	--ayudawp-raindrop: #0F66E3;
-	--ayudawp-reddit: #FF4500;
-	--ayudawp-bluesky: #0085FF;
-	--ayudawp-line: #00C300;
-	--ayudawp-mastodon: #6364FF;
+	--ayudawp-reddit: #d93900;
+	--ayudawp-bluesky: #0075df;
+	--ayudawp-line: #008900;
+	--ayudawp-mastodon: #5f60ff;
 	--ayudawp-threads: #000000;
 	--ayudawp-pinterest: #BD081C;
-	--ayudawp-claude: #D97757;
-	--ayudawp-chatgpt: #10a37f;
-	--ayudawp-google-ai: #E84430;
-	--ayudawp-gemini: #8E75B2;
+	--ayudawp-claude: #c4522c;
+	--ayudawp-chatgpt: #0d8568;
+	--ayudawp-google-ai: #e02f19;
+	--ayudawp-gemini: #8469ab;
 	--ayudawp-grok: #000000;
 	--ayudawp-perplexity: #20808D;
-	--ayudawp-deepseek: #4D6BFE;
+	--ayudawp-deepseek: #4766fe;
 	--ayudawp-mistral: #F7D046;
 	--ayudawp-copilot: #6264A7;
 	--ayudawp-qwen: #615CED;
-	--ayudawp-meta-ai: #0081FB;
+	--ayudawp-meta-ai: #0074e3;
 	--ayudawp-copy-link: #5F6C7B;
 	--ayudawp-web-share: #2F6FED;
 	--ayudawp-google-preferred: #1A73E8;
@@ -50,6 +52,57 @@
 	--ayudawp-twitter-on-dark: #ffffff;
 	--ayudawp-threads-on-dark: #ffffff;
 	--ayudawp-grok-on-dark: #ffffff;
+}
+
+/* A button that is only an icon needs 3:1, so it keeps the exact colour of the
+   brand; Telegram, WhatsApp and LINE are the only ones that fall short of it.
+   :where() leaves these two rules with the weight of the one above, so a theme
+   that sets a colour on .ayudawp-share-buttons still wins (v2.10.2). */
+.icons-only:where(.ayudawp-share-buttons) {
+	--ayudawp-facebook: #1877f2;
+	--ayudawp-telegram: #1b9cdc;
+	--ayudawp-whatsapp: #1ea952;
+	--ayudawp-reddit: #FF4500;
+	--ayudawp-bluesky: #0085FF;
+	--ayudawp-line: #00ab00;
+	--ayudawp-mastodon: #6364FF;
+	--ayudawp-claude: #D97757;
+	--ayudawp-chatgpt: #10a37f;
+	--ayudawp-deepseek: #4D6BFE;
+	--ayudawp-gemini: #8E75B2;
+	--ayudawp-google-ai: #E84430;
+	--ayudawp-meta-ai: #0081FB;
+}
+
+/* Outline writes in the colour of the brand, so over a dark page it takes a
+   lighter tone of it (v2.10.2). */
+.is-on-dark:where(.ayudawp-share-buttons.outline) {
+	--ayudawp-twitter: var(--ayudawp-twitter-on-dark);
+	--ayudawp-threads: var(--ayudawp-threads-on-dark);
+	--ayudawp-grok: var(--ayudawp-grok-on-dark);
+	--ayudawp-linkedin: #00a3f7;
+	--ayudawp-facebook: #589df6;
+	--ayudawp-telegram: #26a5e4;
+	--ayudawp-whatsapp: #25d366;
+	--ayudawp-email: #959da3;
+	--ayudawp-raindrop: #5f9df4;
+	--ayudawp-reddit: #ff6f39;
+	--ayudawp-bluesky: #379fff;
+	--ayudawp-line: #00c300;
+	--ayudawp-mastodon: #8f90ff;
+	--ayudawp-pinterest: #f96f7e;
+	--ayudawp-claude: #dd8467;
+	--ayudawp-chatgpt: #11b089;
+	--ayudawp-google-ai: #ef796b;
+	--ayudawp-gemini: #a793c3;
+	--ayudawp-perplexity: #2aaabb;
+	--ayudawp-deepseek: #7f94fe;
+	--ayudawp-copilot: #9698c4;
+	--ayudawp-qwen: #9591f3;
+	--ayudawp-meta-ai: #399fff;
+	--ayudawp-copy-link: #919daa;
+	--ayudawp-web-share: #6e9bf2;
+	--ayudawp-google-preferred: #609def;
 }
 
 /* =============================================
@@ -133,7 +186,7 @@
 }
 
 .ayudawp-share-buttons.dark .ayudawp-google-separator,
-.ayudawp-share-buttons.is-on-dark:not(.dark):not(.custom) .ayudawp-google-separator {
+.ayudawp-share-buttons.is-on-dark:not(.dark) .ayudawp-google-separator {
 	border-top-color: #444;
 }
 
@@ -377,9 +430,11 @@ button.ayudawp-share-btn:focus {
 .ayudawp-share-buttons.brand .ayudawp-share-btn.web-share  { background: var(--ayudawp-web-share); border-color: var(--ayudawp-web-share); color: #fff; }
 .ayudawp-share-buttons.brand .ayudawp-share-btn.google-preferred  { background: var(--ayudawp-google-preferred); border-color: var(--ayudawp-google-preferred); color: #fff; }
 
-/* Brand hover: darken via filter (single rule for all) */
+/* Brand hover: a darker background (single rule for all). Until 2.10.1 it was
+   a brightness filter, which darkened the text as well. */
 .ayudawp-share-buttons.brand .ayudawp-share-btn:hover {
-	filter: brightness(0.88);
+	background-image: linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.12));
+	border-color: transparent;
 	transform: translateY(-2px);
 	box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
@@ -422,6 +477,11 @@ button.ayudawp-share-btn:focus {
 	box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
+/* "More" has no brand colour to fill with, so its text stays dark (v2.10.2). */
+.ayudawp-share-buttons.outline .ayudawp-aiss-more-btn:hover {
+	color: #000;
+}
+
 .ayudawp-share-buttons.outline .ayudawp-share-btn.twitter:hover    { background: var(--ayudawp-twitter); }
 .ayudawp-share-buttons.outline .ayudawp-share-btn.linkedin:hover   { background: var(--ayudawp-linkedin); }
 .ayudawp-share-buttons.outline .ayudawp-share-btn.facebook:hover   { background: var(--ayudawp-facebook); }
@@ -460,7 +520,8 @@ button.ayudawp-share-btn:focus {
 }
 
 .ayudawp-share-buttons.custom .ayudawp-share-btn:hover {
-	filter: brightness(0.88);
+	background-image: linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.12));
+	border-color: transparent;
 	transform: translateY(-2px);
 	box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
@@ -472,8 +533,6 @@ button.ayudawp-share-btn:focus {
    smaller shadow than the one of the brand buttons with text.
    ============================================= */
 .ayudawp-share-buttons.icons-only.brand .ayudawp-share-btn:hover {
-	filter: brightness(0.88);
-	transform: translateY(-2px);
 	box-shadow: 0 3px 10px rgba(0,0,0,0.15);
 }
 
@@ -582,7 +641,7 @@ button.ayudawp-share-btn:focus {
 	display: block;
 	margin-top: 8px;
 	font-size: 11px;
-	color: #6c757d;
+	color: #5f676e;
 	font-style: italic;
 }
 
@@ -698,6 +757,12 @@ button.ayudawp-share-btn:focus {
 	--ayudawp-aiss-accent: #2563eb;
 }
 
+/* Outline writes its label in the accent: a lighter one over a dark page. Same
+   weight as the rule above, so a theme that sets it still wins (v2.10.2). */
+.is-on-dark:where(.ayudawp-aiss-summary.style-outline) {
+	--ayudawp-aiss-accent: #93b4fb;
+}
+
 /* Outline: a real box, drawn in the accent colour. */
 .ayudawp-aiss-summary.style-outline {
 	padding: 12px 16px;
@@ -744,6 +809,12 @@ button.ayudawp-share-btn:focus {
 	opacity: 0.75;
 }
 
+/* White on the accent has no contrast to spare for a dimmed text (v2.10.2). */
+.ayudawp-aiss-summary.style-brand .ayudawp-aiss-summary-attribution,
+.ayudawp-aiss-summary.style-brand .ayudawp-aiss-custom-label {
+	opacity: 1;
+}
+
 .ayudawp-aiss-summary.style-brand .ayudawp-aiss-summary-generate-btn,
 .ayudawp-aiss-summary.style-dark .ayudawp-aiss-summary-generate-btn,
 .ayudawp-aiss-summary.style-custom .ayudawp-aiss-summary-generate-btn {
@@ -751,10 +822,15 @@ button.ayudawp-share-btn:focus {
 	color: inherit;
 }
 
+/* Over the button's own background (v2.10.2). Until 2.10.1 this replaced it, and
+   on a light page the light text of the button disappeared with it. */
 .ayudawp-aiss-summary.style-brand .ayudawp-aiss-summary-generate-btn:hover:not(:disabled),
-.ayudawp-aiss-summary.style-dark .ayudawp-aiss-summary-generate-btn:hover:not(:disabled),
 .ayudawp-aiss-summary.style-custom .ayudawp-aiss-summary-generate-btn:hover:not(:disabled) {
-	background: rgba(255, 255, 255, 0.12);
+	background-image: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12));
+}
+
+.ayudawp-aiss-summary.style-dark .ayudawp-aiss-summary-generate-btn:hover:not(:disabled) {
+	background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
 }
 
 /*
@@ -831,19 +907,30 @@ button.ayudawp-share-btn:focus {
 	border-radius: 4px;
 }
 
+/* The ring goes around the button, over the page, so it cannot take the colour
+   of the text inside it: white on white with the brand preset (v2.10.2). */
+.ayudawp-aiss-summary-generate-btn:focus-visible {
+	outline-color: #0073aa;
+}
+
+.ayudawp-aiss-summary.is-on-dark .ayudawp-aiss-summary-generate-btn:focus-visible {
+	outline-color: var(--ayudawp-on-dark-fg, #e6e6e6);
+}
+
 /* =============================================
    Auto adaptation to dark backgrounds
    Triggered by the .is-on-dark class set by the JS background detector
    (added when the container's parent background luminance is below 0.5).
-   Skipped when container has .dark or .custom (explicit manual choices).
+   Skipped when container has .dark (explicit manual choice). With .custom only
+   the title and the lines adapt (v2.10.2): the chosen colours are the buttons'.
    ============================================= */
 
-.ayudawp-share-buttons.is-on-dark:not(.dark):not(.custom) {
+.ayudawp-share-buttons.is-on-dark:not(.dark) {
 	border-top-color: #444;
 	border-bottom-color: #444;
 }
 
-.ayudawp-share-buttons.is-on-dark:not(.dark):not(.custom) .ayudawp-title {
+.ayudawp-share-buttons.is-on-dark:not(.dark) .ayudawp-title {
 	color: var(--ayudawp-on-dark-fg-muted);
 }
 
@@ -859,17 +946,28 @@ button.ayudawp-share-btn:focus {
 	border-color: #888;
 }
 
-/* OUTLINE on dark: black-branded platforms switch to white */
-.ayudawp-share-buttons.is-on-dark.outline .ayudawp-share-btn.twitter,
-.ayudawp-share-buttons.is-on-dark.outline .ayudawp-share-btn.threads,
-.ayudawp-share-buttons.is-on-dark.outline .ayudawp-share-btn.grok {
-	border-color: var(--ayudawp-twitter-on-dark);
-	color: var(--ayudawp-twitter-on-dark);
+/* "More" next to brand or outline buttons (v2.10.2): it has no colour of its
+   own, so it kept the dark text of a light page and could not be read. */
+.ayudawp-share-buttons.is-on-dark:not(.dark):not(.custom) .ayudawp-aiss-more-btn {
+	color: var(--ayudawp-on-dark-fg);
+	border-color: var(--ayudawp-on-dark-border);
+}
+
+.ayudawp-share-buttons.is-on-dark:not(.dark):not(.custom) .ayudawp-aiss-more-btn:hover {
+	background: rgba(255,255,255,0.08);
+	color: #fff;
+	border-color: #888;
 }
 
 /* Mistral text was #8a6a00 (low contrast on dark) — fall back to brand color */
 .ayudawp-share-buttons.is-on-dark.outline .ayudawp-share-btn.mistral {
 	color: var(--ayudawp-mistral);
+}
+
+/* OUTLINE on dark, hover: the fill is a light tone there, so the text on it
+   goes dark (v2.10.2) */
+.ayudawp-share-buttons.is-on-dark.outline .ayudawp-share-btn:not(.ayudawp-aiss-more-btn):hover {
+	color: #1a1a1a;
 }
 
 /* BRAND on dark, icon buttons included: black-branded platforms get a
@@ -960,6 +1058,12 @@ button.ayudawp-share-btn:focus {
 /* =============================================
    Accessibility (v2.5.0)
    ============================================= */
+
+/* On dark pages the blue ring gets lost: the light text colour instead (v2.10.2). */
+.ayudawp-share-buttons.is-on-dark .ayudawp-share-btn:focus,
+.ayudawp-share-buttons.dark .ayudawp-share-btn:focus {
+	outline-color: var(--ayudawp-on-dark-fg);
+}
 
 /* The native share button is rendered hidden and revealed by the script only
    where navigator.share exists. `display: inline-flex` on .ayudawp-share-btn

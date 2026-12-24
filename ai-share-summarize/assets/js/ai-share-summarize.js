@@ -9,13 +9,15 @@
  * Optional dark-background detection.
  *
  * Active only when the admin selects the "auto" dark-mode adaptation mode.
- * Walks up from each share-buttons container looking for the first opaque
- * background, computes its WCAG relative luminance, and toggles the
- * .is-on-dark class accordingly. Runs once on DOMContentLoaded and again
- * when the OS-level prefers-color-scheme flips (themes that wire dark mode
- * to that media query change their background at that moment, so we need
- * to re-measure). No MutationObserver is installed to keep runtime cost
- * negligible.
+ * Works out the background really painted behind each block and toggles the
+ * .is-on-dark class accordingly.
+ *
+ * It measures on load and, since 2.10.2, every time that background may have
+ * changed: the system switches between light and dark, an attribute changes in
+ * any of the elements around a block (html and body included, which is how
+ * themes switch), or a block arrives later. Until then only the system was
+ * watched, so with the switch of the theme the buttons kept the colours of the
+ * previous mode, all but invisible, until the page was reloaded.
  */
 (function() {
     var l10n = window.ayudawpAissL10n;
@@ -30,7 +32,7 @@
      */
     var selectors = [];
     if ( 'auto' === l10n.darkAdaptMode ) {
-        selectors.push( '.ayudawp-share-buttons:not(.ayudawp-aiss-floating):not(.dark):not(.custom)', '.ayudawp-aiss-summary' );
+        selectors.push( '.ayudawp-share-buttons:not(.ayudawp-aiss-floating):not(.dark)', '.ayudawp-aiss-summary' );
     }
     if ( 'auto' === l10n.darkAdaptBar ) {
         selectors.push( '.ayudawp-aiss-floating:not(.dark):not(.custom)' );
@@ -39,47 +41,122 @@
         return;
     }
 
-    function detect() {
-        var nodes = document.querySelectorAll( selectors.join( ', ' ) );
-        for ( var i = 0; i < nodes.length; i++ ) {
-            var node = nodes[ i ].parentElement;
-            var bg   = '';
-            while ( node && node !== document.documentElement ) {
-                var computed = window.getComputedStyle( node ).backgroundColor;
-                if ( computed && 'rgba(0, 0, 0, 0)' !== computed && 'transparent' !== computed ) {
-                    bg = computed;
-                    break;
-                }
-                node = node.parentElement;
-            }
-            if ( ! bg ) {
-                continue;
-            }
-            var match = bg.match( /\d+(\.\d+)?/g );
-            if ( ! match || match.length < 3 ) {
-                continue;
-            }
-            var r = parseFloat( match[ 0 ] ) / 255;
-            var g = parseFloat( match[ 1 ] ) / 255;
-            var b = parseFloat( match[ 2 ] ) / 255;
-            var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            nodes[ i ].classList.toggle( 'is-on-dark', lum < 0.5 );
+    var selector = selectors.join( ', ' );
+    var scheme   = window.matchMedia ? window.matchMedia( '(prefers-color-scheme: dark)' ) : null;
+    var watcher  = window.MutationObserver ? new MutationObserver( schedule ) : null;
+    var pending  = false;
+    var pixel    = null;
+
+    /*
+     * A computed colour as red, green, blue (0-255) and alpha (0-1). oklch(),
+     * color-mix() and the like are not given back as rgb(), so a canvas of one
+     * pixel translates them.
+     */
+    function toRgba( color ) {
+        var parts;
+        if ( 0 === color.indexOf( 'rgb' ) ) {
+            parts = color.match( /[\d.]+/g ).map( Number );
+            return [ parts[ 0 ], parts[ 1 ], parts[ 2 ], parts.length > 3 ? parts[ 3 ] : 1 ];
         }
+        pixel = pixel || document.createElement( 'canvas' ).getContext( '2d', { willReadFrequently: true } );
+        if ( ! pixel ) {
+            return [ 0, 0, 0, 0 ];
+        }
+        pixel.clearRect( 0, 0, 1, 1 );
+        pixel.fillStyle = 'transparent';
+        pixel.fillStyle = color;
+        pixel.fillRect( 0, 0, 1, 1 );
+        parts = pixel.getImageData( 0, 0, 1, 1 ).data;
+        return [ parts[ 0 ], parts[ 1 ], parts[ 2 ], parts[ 3 ] / 255 ];
+    }
+
+    // The background colour of an element or, while it fades, the one it is going to.
+    function backgroundOf( el ) {
+        var color = window.getComputedStyle( el ).backgroundColor;
+        if ( el.getAnimations ) {
+            el.getAnimations().forEach( function ( animation ) {
+                if ( 'background-color' === animation.transitionProperty ) {
+                    var frames = animation.effect.getKeyframes();
+                    color = frames[ frames.length - 1 ].backgroundColor;
+                }
+            } );
+        }
+        return toRgba( color );
+    }
+
+    // What the browser paints when nobody sets a background: white, unless the page asks for dark.
+    function emptyPageIsDark() {
+        var asked = window.getComputedStyle( document.documentElement ).colorScheme || '';
+        return -1 !== asked.indexOf( 'dark' ) && ( -1 === asked.indexOf( 'light' ) || !! ( scheme && scheme.matches ) );
+    }
+
+    // Adds up the layers behind the block, from front to back, until nothing shows through.
+    function isOnDark( block ) {
+        var el          = block.parentElement;
+        var transparent = 1;
+        var luminance   = 0;
+        while ( el && transparent > 0.01 ) {
+            var bg = backgroundOf( el );
+            luminance   += transparent * bg[ 3 ] * ( 0.2126 * bg[ 0 ] + 0.7152 * bg[ 1 ] + 0.0722 * bg[ 2 ] ) / 255;
+            transparent *= 1 - bg[ 3 ];
+            el = el.parentElement;
+        }
+        if ( transparent > 0.01 && ! emptyPageIsDark() ) {
+            luminance += transparent;
+        }
+        return luminance < 0.5;
+    }
+
+    function detect() {
+        pending = false;
+        var blocks = document.querySelectorAll( selector );
+        for ( var i = 0; i < blocks.length; i++ ) {
+            blocks[ i ].classList.toggle( 'is-on-dark', isOnDark( blocks[ i ] ) );
+        }
+    }
+
+    // Once per frame at most, however many attributes change in it.
+    function schedule() {
+        if ( ! pending ) {
+            pending = true;
+            window.requestAnimationFrame( detect );
+        }
+    }
+
+    // Only the elements around the blocks and only their attributes, never the whole page.
+    function watch() {
+        if ( ! watcher ) {
+            return;
+        }
+        var blocks = document.querySelectorAll( selector );
+        for ( var i = 0; i < blocks.length; i++ ) {
+            for ( var el = blocks[ i ].parentElement; el; el = el.parentElement ) {
+                watcher.observe( el, { attributes: true } );
+            }
+        }
+    }
+
+    function start() {
+        detect();
+        watch();
     }
 
     if ( 'loading' === document.readyState ) {
-        document.addEventListener( 'DOMContentLoaded', detect );
+        document.addEventListener( 'DOMContentLoaded', start );
     } else {
-        detect();
+        start();
     }
 
-    if ( window.matchMedia ) {
-        var mq = window.matchMedia( '(prefers-color-scheme: dark)' );
-        if ( mq.addEventListener ) {
-            mq.addEventListener( 'change', detect );
-        } else if ( mq.addListener ) {
-            mq.addListener( detect );
-        }
+    // Sent below when a block arrives after the page.
+    document.addEventListener( 'ayudawp_aiss_block_added', function () {
+        schedule();
+        watch();
+    } );
+
+    if ( scheme && scheme.addEventListener ) {
+        scheme.addEventListener( 'change', schedule );
+    } else if ( scheme && scheme.addListener ) {
+        scheme.addListener( schedule );
     }
 })();
 
@@ -681,9 +758,11 @@
 
         revealNativeShare();
 
-        // Share blocks injected later (AJAX pagination, page builders, infinite
-        // scroll) only need the native-share buttons revealing: clicks and
-        // tooltips are delegated on document and work without re-binding.
+        // Blocks injected later (AJAX pagination, page builders, infinite
+        // scroll, the summary a visitor generates) only need the native-share
+        // buttons revealing and the background measuring: clicks and tooltips
+        // are delegated on document and work without re-binding.
+        var BLOCKS = '.ayudawp-share-buttons, .ayudawp-aiss-summary';
         if (window.MutationObserver && document.body) {
             var observer = new MutationObserver(function (mutations) {
                 for (var i = 0; i < mutations.length; i++) {
@@ -692,12 +771,9 @@
                         if (node.nodeType !== 1) {
                             continue;
                         }
-                        if (node.classList && node.classList.contains('ayudawp-share-buttons')) {
+                        if (node.matches(BLOCKS) || node.querySelector(BLOCKS)) {
                             revealNativeShare();
-                            return;
-                        }
-                        if (node.querySelector && node.querySelector('.ayudawp-share-buttons')) {
-                            revealNativeShare();
+                            document.dispatchEvent(new Event('ayudawp_aiss_block_added'));
                             return;
                         }
                     }

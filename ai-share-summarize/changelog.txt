@@ -3,6 +3,20 @@ SummarIA - AI Summaries & Share Buttons — Full changelog
 For each release, see the entries below. The latest version is always at the top.
 The current release notes also live in readme.txt under "== Changelog ==".
 
+= 2.10.2 =
+* Improved: Every color of the buttons and every style of the summary box now meets the contrast of WCAG 2.1 AA. They are still the colors of each network: buttons with text use a darker tone of 13 of them, among them WhatsApp, Telegram, LINE and Claude. Buttons that are only an icon keep the brand color, except WhatsApp, Telegram and LINE, which are slightly darker. On dark pages, the outline style uses lighter tones. A color set in your own CSS still wins.
+* Improved: Site Health has a new test that warns you when something on your site, usually a security plugin, keeps visitors from the addresses SummarIA needs to count clicks and to let them generate summaries.
+* Improved: The `[ayudawp_share_buttons]` shortcode accepts `url` and `title`, to share something other than the current post.
+* Fix: Shared titles arrive as you wrote them. An ampersand, a dash, a curly quote or an apostrophe reached X, WhatsApp, email and the rest as a code, such as `&#8217;`.
+* Fix: The Email button no longer writes a plus sign in place of every space of the title.
+* Fix: With Dark backgrounds on Automatic, the buttons and the summary box follow a change between light and dark without reloading the page, whether it comes from the switch of the theme or from the system. Until now they kept the colors of the previous mode and could hardly be read.
+* Fix: Automatic also gets right a background that is almost transparent, that is set on the whole page, or that is written as `oklch()` or `color-mix()`. And it adapts the summary a visitor has just generated and the posts that load while scrolling.
+* Fix: On dark pages, the More button of the compact mode on phones can be read with the brand and outline styles. The text of the button that generates the summary no longer disappears when the mouse is over it, and the keyboard focus is visible around the buttons.
+* Fix: In the block editor, the SummarIA panel now saves on content types registered by a theme, or by a plugin that loads after this one. There, hiding the buttons or the summary and writing the summary by hand were lost on saving without any notice, and a summary already generated did not show in the panel. What was set in that panel before this version was not stored, so it has to be set again.
+* Fix: Content types without support for custom fields now show the SummarIA box of the classic editor in the block editor too. The panel cannot save there, and until now it showed anyway and lost whatever was set in it.
+* Fix: In the classic editor, saving a post no longer changes a summary nobody touched. A summary with several lines was marked as written by hand, so it was no longer updated with the content, and one generated while the editor was open was deleted or replaced by the previous one. A summary already marked as Manually edited stays that way: to make it automatic again, check Regenerate summary on next save.
+* Fix: A summary written by hand right after publishing is no longer replaced by the automatic one generated in the background, and hiding the summary at that moment also stops it.
+
 = 2.10.1 =
 * Improved: Google replaced preferred sources with favorites on 1 December 2026, so the Google button is now called Google favorites and opens the Google favorites tool directly, without going through the old address. Your settings, shortcodes and click counts carry on with the same button.
 * Fix: A summary or a post title that mentions a shortcode in square brackets, such as `[gallery]`, no longer runs that shortcode. The summary box shows the text as written, and the native Share button shares the title as it is.
